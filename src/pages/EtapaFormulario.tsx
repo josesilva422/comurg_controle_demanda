@@ -48,7 +48,7 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
     <div className="mx-auto max-w-5xl">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Link to={`/demandas/${d.id}`} className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900"><ArrowLeft className="h-4 w-4" /> {d.id} — {d.titulo}</Link>
-        <a href={`/demandas/${d.id}/etapas/${e.id}/imprimir`} target="_blank" rel="noreferrer" className="btn-secundario"><Printer className="h-4 w-4" /> Imprimir / gerar PDF</a>
+        <a href={`${import.meta.env.BASE_URL}demandas/${d.id}/etapas/${e.id}/imprimir`} target="_blank" rel="noreferrer" className="btn-secundario"><Printer className="h-4 w-4" /> Imprimir / gerar PDF</a>
       </div>
 
       {/* Avisos de estado */}

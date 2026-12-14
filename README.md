@@ -86,4 +86,4 @@ Fora do escopo deste MVP: backend, login real, e-mail, upload real, integração
 
 ## Identidade visual
 
-Cores, fonte (DM Sans) e marca oficiais do Manual de Identidade Visual da COMURG (Resolução nº 9/2026). A fonte DM Sans está em `public/fonts` sob licença OFL (`public/fonts/OFL.txt`).
+Cores, fonte (DM Sans) e marca oficiais do Manual de Identidade Visual da COMURG (Resolução nº 9/2026). A fonte DM Sans está em `src/assets/fonts` sob licença OFL (`src/assets/fonts/OFL.txt`).

@@ -29,7 +29,7 @@ export default function EtapaImpressao() {
       <div className="documento mx-auto max-w-[210mm] bg-white px-[16mm] pb-[22mm] pt-[12mm] text-[10.5pt] leading-snug text-black shadow-lg">
         <header className="mb-5">
           <div className="flex items-center justify-between border-b-2 border-verde pb-3">
-            <img src="/logos/horizontal.svg" alt="COMURG — Companhia de Urbanização de Goiânia" className="h-12" />
+            <img src={`${import.meta.env.BASE_URL}logos/horizontal.svg`} alt="COMURG — Companhia de Urbanização de Goiânia" className="h-12" />
             <div className="text-right text-[9pt] font-bold uppercase tracking-wider text-verde-escuro">COMURG / Engenharia de Software / Proposta</div>
           </div>
           <div className="faixa-comurg mt-1" />

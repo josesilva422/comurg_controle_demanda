@@ -29,7 +29,7 @@ export default function Layout() {
       <div className="flex flex-1">
         <aside className="nao-imprimir sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
           <div className="border-b border-slate-200 px-5 py-4">
-            <img src="/logos/horizontal.svg" alt="COMURG — Companhia de Urbanização de Goiânia" className="h-12 w-auto" />
+            <img src={`${import.meta.env.BASE_URL}logos/horizontal.svg`} alt="COMURG — Companhia de Urbanização de Goiânia" className="h-12 w-auto" />
             <div className="mt-3 text-[11px] font-bold uppercase tracking-wider text-verde-escuro">Esteira PDSS</div>
             <div className="text-xs text-slate-500">Desenvolvimento e Sustentação de Software</div>
           </div>
