@@ -1,0 +1,158 @@
+import { AlarmClock, CheckCircle2, Hourglass, PlayCircle, Siren, Undo2 } from 'lucide-react'
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { DIAS_PARADA, FASES, nomePessoa, type PessoaId } from '../config/pdss'
+import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, Vazio } from '../components/comuns'
+import { diasParada, estaParada, etapaAtual, faseDemanda, prazoRegularizacao, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
+import { pendenciasPorPessoa } from '../lib/pendencias'
+import { data, plural } from '../lib/ui'
+import { useStore } from '../store/useStore'
+
+export default function Painel() {
+  const demandas = useStore((s) => s.demandas)
+
+  const n = useMemo(() => {
+    const agora = new Date()
+    const ativas = demandas.filter((d) => statusDemanda(d) !== 'concluida')
+    return {
+      andamento: ativas.length,
+      aguardando: demandas.filter((d) => statusDemanda(d) === 'aguardando_aprovacao').length,
+      devolvidas: demandas.filter((d) => statusDemanda(d) === 'devolvida').length,
+      paradas: demandas.filter((d) => estaParada(d)).length,
+      concluidasMes: demandas.filter((d) => {
+        if (statusDemanda(d) !== 'concluida' || !d.concluidaEm) return false
+        const c = new Date(d.concluidaEm)
+        return c.getMonth() === agora.getMonth() && c.getFullYear() === agora.getFullYear()
+      }).length,
+      emergencias: demandas.filter((d) => statusDemanda(d) === 'regularizacao_pendente').length,
+      porFase: FASES.map((f) => ({ fase: f, total: ativas.filter((d) => faseDemanda(d) === f.id).length })),
+      paradasLista: ativas
+        .map((d) => ({ d, dias: diasParada(d) }))
+        .sort((a, b) => b.dias - a.dias)
+        .slice(0, 6),
+      porPessoa: [...pendenciasPorPessoa(demandas).entries()]
+        .map(([p, v]) => ({ p, ...v, total: v.preencher + v.aprovar }))
+        .sort((a, b) => b.total - a.total),
+    }
+  }, [demandas])
+
+  const maxFase = Math.max(1, ...n.porFase.map((x) => x.total))
+  const totalPend = n.porPessoa.reduce((s, x) => s + x.total, 0)
+  const maxPessoa = Math.max(1, ...n.porPessoa.map((x) => x.total))
+
+  const cartoes = [
+    { rotulo: 'Em andamento', valor: n.andamento, icone: PlayCircle, cor: 'text-azul', to: '/demandas' },
+    { rotulo: 'Aguardando aprovação', valor: n.aguardando, icone: Hourglass, cor: 'text-amber-600', to: '/demandas?status=aguardando_aprovacao' },
+    { rotulo: 'Devolvidas', valor: n.devolvidas, icone: Undo2, cor: 'text-red-700', to: '/demandas?status=devolvida' },
+    { rotulo: `Paradas há mais de ${DIAS_PARADA} dias`, valor: n.paradas, icone: AlarmClock, cor: 'text-laranja', to: '/demandas?parada=1' },
+    { rotulo: 'Concluídas no mês', valor: n.concluidasMes, icone: CheckCircle2, cor: 'text-verde', to: '/demandas?status=concluida' },
+    { rotulo: 'Emergências com regularização pendente', valor: n.emergencias, icone: Siren, cor: 'text-red-700', to: '/demandas?status=regularizacao_pendente' },
+  ]
+
+  return (
+    <div>
+      <CabecalhoPagina titulo="Painel" subtitulo="Onde cada demanda está e o que está parado com quem." />
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+        {cartoes.map((c) => (
+          <Link key={c.rotulo} to={c.to} className="cartao group p-4 transition hover:border-verde">
+            <c.icone className={`h-5 w-5 ${c.cor}`} />
+            <div className="mt-3 text-3xl font-extrabold text-slate-900">{c.valor}</div>
+            <div className="mt-1 text-xs font-medium leading-snug text-slate-600">{c.rotulo}</div>
+          </Link>
+        ))}
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className="cartao p-5">
+          <h2 className="font-bold text-slate-900">Demandas ativas por fase</h2>
+          <p className="text-xs text-slate-500">Fase da etapa atual de cada demanda (etapas transversais contam na fase de referência).</p>
+          <div className="mt-4 space-y-2.5">
+            {n.porFase.map(({ fase, total }) => (
+              <div key={fase.id} className="flex items-center gap-3 text-sm">
+                <div className="w-44 shrink-0 truncate text-slate-700">{fase.id}. {fase.nome}</div>
+                <div className="h-6 flex-1 rounded bg-slate-100">
+                  {total > 0 && (
+                    <div className="flex h-6 items-center justify-end rounded bg-verde pr-2 text-xs font-bold text-white" style={{ width: `${Math.max(8, (total / maxFase) * 100)}%` }}>
+                      {total}
+                    </div>
+                  )}
+                </div>
+                {total === 0 && <span className="w-4 text-xs text-slate-400">0</span>}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="cartao p-5">
+          <h2 className="font-bold text-slate-900">Pendências por pessoa</h2>
+          <p className="text-xs text-slate-500">Quem está segurando as demandas agora. Concentração alta indica gargalo.</p>
+          <div className="mt-3 flex gap-4 text-xs text-slate-600">
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-azul" /> Preencher</span>
+            <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-ouro" /> Aprovar</span>
+          </div>
+          <div className="mt-3 space-y-2.5">
+            {n.porPessoa.length === 0 && <Vazio>Nenhuma pendência.</Vazio>}
+            {n.porPessoa.map((x) => {
+              const concentrado = totalPend >= 4 && x.total / totalPend >= 0.3
+              return (
+                <div key={x.p} className="flex items-center gap-3 text-sm">
+                  <div className="flex w-44 shrink-0 items-center gap-2 truncate">
+                    <Avatar id={x.p as PessoaId} />
+                    <span className="truncate">{nomePessoa(x.p as PessoaId)}</span>
+                  </div>
+                  <div className="h-6 flex-1 rounded bg-slate-100">
+                    <div className="flex h-6 overflow-hidden rounded" style={{ width: `${(x.total / maxPessoa) * 100}%` }}>
+                      <div className="flex items-center justify-center bg-azul text-xs font-bold text-white" style={{ flex: x.preencher }}>{x.preencher || ''}</div>
+                      <div className="flex items-center justify-center bg-ouro text-xs font-bold text-slate-900" style={{ flex: x.aprovar }}>{x.aprovar || ''}</div>
+                    </div>
+                  </div>
+                  <span className={`w-24 shrink-0 text-right text-[11px] font-bold ${concentrado ? 'rounded bg-orange-100 px-1.5 py-0.5 text-orange-800' : 'text-slate-400'}`}>{Math.round((x.total / totalPend) * 100)}% do total</span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      </div>
+
+      <section className="cartao mt-6 overflow-hidden">
+        <div className="border-b border-slate-200 px-5 py-3">
+          <h2 className="font-bold text-slate-900">Paradas há mais tempo</h2>
+          <p className="text-xs text-slate-500">Tempo desde a última movimentação da etapa atual.</p>
+        </div>
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-5 py-2">Demanda</th>
+              <th className="px-3 py-2">Etapa atual</th>
+              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">Com quem está</th>
+              <th className="px-5 py-2 text-right">Parada há</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {n.paradasLista.map(({ d, dias }) => {
+              const e = etapaAtual(d)!
+              const prazo = prazoRegularizacao(d)
+              return (
+                <tr key={d.id} className="hover:bg-slate-50">
+                  <td className="px-5 py-2.5">
+                    <Link to={`/demandas/${d.id}`} className="font-semibold text-verde-escuro hover:underline">{d.id}</Link>
+                    <div className="text-xs text-slate-600">{d.titulo}</div>
+                  </td>
+                  <td className="px-3 py-2.5 text-slate-700">{rotuloEtapa(e)}</td>
+                  <td className="px-3 py-2.5">
+                    <StatusDemandaBadge status={statusDemanda(d)} />
+                    {prazo && <div className="mt-1 text-xs text-red-700">Prazo: {data(prazo)}</div>}
+                  </td>
+                  <td className="px-3 py-2.5"><Pessoa id={responsavelAtual(d)} /></td>
+                  <td className={`px-5 py-2.5 text-right font-bold ${dias > DIAS_PARADA ? 'text-red-700' : 'text-slate-700'}`}>{plural(dias, 'dia', 'dias')}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  )
+}

@@ -1,0 +1,105 @@
+import { BookOpen, ClipboardList, Grid3x3, Inbox, LayoutDashboard, PlusCircle, RotateCcw, UserCircle2 } from 'lucide-react'
+import { useState } from 'react'
+import { NavLink, Outlet } from 'react-router-dom'
+import { PESSOAS, type PessoaId } from '../config/pdss'
+import { usePendencias } from '../lib/pendencias'
+import { useStore } from '../store/useStore'
+import { Avisos, Modal } from './comuns'
+
+const NAV = [
+  { to: '/', rotulo: 'Painel', icone: LayoutDashboard, fim: true },
+  { to: '/pendencias', rotulo: 'Minhas pendências', icone: Inbox, contador: true },
+  { to: '/demandas', rotulo: 'Demandas', icone: ClipboardList },
+  { to: '/nova', rotulo: 'Nova demanda', icone: PlusCircle },
+  { to: '/processo', rotulo: 'Processo (PDSS-00)', icone: BookOpen },
+  { to: '/raci', rotulo: 'Matriz RACI', icone: Grid3x3 },
+]
+
+export default function Layout() {
+  const usuario = useStore((s) => s.usuarioAtual)
+  const setUsuario = useStore((s) => s.setUsuario)
+  const restaurar = useStore((s) => s.restaurarDemo)
+  const pend = usePendencias(usuario)
+  const [confirmar, setConfirmar] = useState(false)
+  const total = pend.preencher.length + pend.aprovar.length
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <div className="faixa-comurg nao-imprimir" />
+      <div className="flex flex-1">
+        <aside className="nao-imprimir sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
+          <div className="border-b border-slate-200 px-5 py-4">
+            <img src="/logos/horizontal.svg" alt="COMURG — Companhia de Urbanização de Goiânia" className="h-12 w-auto" />
+            <div className="mt-3 text-[11px] font-bold uppercase tracking-wider text-verde-escuro">Esteira PDSS</div>
+            <div className="text-xs text-slate-500">Desenvolvimento e Sustentação de Software</div>
+          </div>
+          <nav className="flex-1 space-y-0.5 p-3">
+            {NAV.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                end={n.fim}
+                className={({ isActive }) =>
+                  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-verde-10 text-verde-escuro' : 'text-slate-700 hover:bg-slate-100'}`
+                }
+              >
+                <n.icone className="h-4 w-4" />
+                <span className="flex-1">{n.rotulo}</span>
+                {n.contador && total > 0 && <span className="rounded-full bg-laranja px-1.5 text-xs font-bold text-white">{total}</span>}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="border-t border-slate-200 p-3">
+            <button onClick={() => setConfirmar(true)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100">
+              <RotateCcw className="h-3.5 w-3.5" /> Restaurar dados de demonstração
+            </button>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="nao-imprimir sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur">
+            <nav className="flex gap-1 overflow-x-auto md:hidden">
+              {NAV.map((n) => (
+                <NavLink key={n.to} to={n.to} end={n.fim} title={n.rotulo} className={({ isActive }) => `rounded p-2 ${isActive ? 'bg-verde-10 text-verde-escuro' : 'text-slate-600'}`}>
+                  <n.icone className="h-4 w-4" />
+                </NavLink>
+              ))}
+            </nav>
+            <div className="hidden text-sm text-slate-500 md:block">COMURG / Engenharia de Software</div>
+            <label className="flex items-center gap-2 text-sm">
+              <UserCircle2 className="h-5 w-5 text-verde" />
+              <span className="font-semibold text-slate-700">Visualizar como:</span>
+              <select className="campo w-auto py-1.5 font-medium" value={usuario} onChange={(e) => setUsuario(e.target.value as PessoaId)}>
+                {PESSOAS.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nome} — {p.papel.split(';')[0]}</option>
+                ))}
+              </select>
+            </label>
+          </header>
+
+          <main className="flex-1 px-6 py-6">
+            <Outlet />
+          </main>
+
+          <footer className="nao-imprimir border-t border-slate-200 bg-white px-6 py-3 text-center text-xs text-slate-500">
+            MVP de demonstração — dados fictícios — PDSS v0.1 (minuta para validação)
+          </footer>
+        </div>
+      </div>
+      <Avisos />
+      <Modal
+        titulo="Restaurar dados de demonstração"
+        aberto={confirmar}
+        onFechar={() => setConfirmar(false)}
+        rodape={
+          <>
+            <button className="btn-secundario" onClick={() => setConfirmar(false)}>Cancelar</button>
+            <button className="btn-primario" onClick={() => { restaurar(); setConfirmar(false) }}>Restaurar</button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-700">Todas as alterações feitas nesta demonstração serão descartadas e as demandas de exemplo voltarão ao estado inicial.</p>
+      </Modal>
+    </div>
+  )
+}

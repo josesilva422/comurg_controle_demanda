@@ -1,0 +1,100 @@
+# Decisões tomadas no MVP
+
+Registro das decisões tomadas durante a construção, onde a especificação não definia o comportamento. Formato: **o quê**, **por quê**, **alternativa descartada**.
+
+## Identidade visual
+
+1. **Cores e fonte oficiais da COMURG em vez do azul #1F4E79.**
+   Por quê: havia no ambiente o manual de identidade visual da COMURG (Resolução nº 9/2026); a especificação manda usá-lo quando existir. Cor principal verde #0F870D, apoio #005F27, fonte DM Sans, faixa de cores no topo e logotipo oficial (SVG).
+   Descartada: azul #1F4E79 genérico.
+2. **Cores de status**: cinza (não iniciada), azul #3E4095 da paleta (em preenchimento), âmbar #F2A13F (aguardando), verde #0F870D (aprovada), vermelho (devolvida/bloqueada), contorno cinza tracejado (não aplicável).
+   Por quê: a especificação fixa a semântica; usamos as cores da paleta onde coincidem. O vermelho não está na paleta oficial, mas é necessário para "devolvida/bloqueada" e fica restrito a status.
+   Descartada: roxo para "não aplicável" (o azul da paleta já é arroxeado e causaria confusão com "em preenchimento").
+
+## Stack
+
+3. **Zustand** para estado global, com persistência manual via `Repository` (interface em `src/data/repository.ts`).
+   Por quê: simples, sem boilerplate, e a interface permite trocar `localStorage` por Supabase sem mexer nas telas.
+   Descartada: Context API (mais código) e `persist` middleware do Zustand (acoplaria ao localStorage).
+4. **Tailwind CSS v4** (plugin do Vite) e **React Router v7**. Sem biblioteca de gráficos: as barras do painel são HTML/CSS.
+   Por quê: menos dependências e gráficos simples bastam para o MVP.
+
+## Regras do fluxo
+
+5. **Natureza da demanda** (técnica/executiva ou área de negócio) escolhida no cadastro define o aprovador das etapas 01 e 02: Rafael (GTE) ou Regilson (negócio).
+   Por quê: a especificação diz "Rafael ou Regilson" sem critério de escolha.
+   Descartada: deixar qualquer um dos dois aprovar (perde rastreabilidade de quem é o responsável).
+6. **Cadeia de substitutos para a segregação** (proposta): Vitor → Rodrigo (minuta); Rodrigo → Vitor → Rafael; TI Comurg → Vitor → Rodrigo; Rafael ↔ Regilson; último recurso: Rafael.
+   Por quê: a regra "ninguém aprova o próprio registro" precisa de substituto em todos os casos, não só Vitor. Ex.: na PDSS-18 de rede, a TI Comurg executa e aprovaria; na PDSS-17 de risco alto aberta por quem aprova.
+   Descartada: bloquear a etapa sem aprovador possível.
+7. **"Rodrigo se Vitor desenvolveu" (PDSS-11)** = Vitor não aprova a autorização de publicação se executou a PDSS-06 (plano de desenvolvimento).
+   Por quê: é a etapa que registra quem desenvolve.
+8. **Revisor independente (PDSS-07)**: qualquer um entre Yuri, Natanael, Rodrigo e Vitor, **exceto** quem executou a PDSS-06.
+   Por quê: concretiza "revisor independente" com a informação disponível.
+9. **Instrutor da publicação (PDSS-11, "a definir")**: o MVP permite Abner ou Rodrigo, com selo "Responsável a definir".
+   Descartada: deixar a etapa sem executor (travaria todas as trilhas).
+10. **PDSS-09**: executores Yuri, Natanael **e o solicitante** (para a manifestação de aceite, proposta).
+11. **PDSS-17, criticidade**: no MVP, "criticidade alta" = demanda de **risco Alto**; o aprovador passa a ser Rafael ou Regilson (pela natureza).
+    Descartada: campo de criticidade separado (duplicaria a classificação de risco).
+12. **PDSS-18**: se quem registra é a TI Comurg (incidente de rede), o aprovador base é a TI Comurg — e, pela segregação, passa a Vitor. Se é Abner (ambiente), aprova Vitor. Campo "Exige correção de software?" (sim/não): ao aprovar com "sim", abre automaticamente uma demanda de Correção vinculada.
+13. **"Não aplicável" proibido nas etapas 10 e 11** — proposta de ajuste à minuta, conforme a especificação. O botão aparece desabilitado com "Etapa obrigatória — não pode ser dispensada".
+14. **Quem marca "Não aplicável"**: o aprovador da etapa, com justificativa, a qualquer momento antes da decisão (inclusive sem o executor preencher).
+    Por quê: dispensar uma etapa é uma decisão, não um preenchimento.
+15. **PDSS-13 bloqueada sem PDSS-11 aprovada**: a regra vale quando a 11 está na trilha. A trilha de **Infraestrutura / rede / DNS (01 → 20 → 13)** não tem 11; nela a publicação segue a aprovação da PDSS-20.
+    Por quê: aplicar a regra literalmente travaria toda demanda de infraestrutura.
+    Descartada: inserir a 11 na trilha de infraestrutura (alteraria a trilha definida).
+    A PDSS-13 aparece como **"Bloqueada"** na linha do tempo enquanto a 11 não estiver aprovada.
+16. **Trilha de sistema novo**: 01…12 → 19 → 13 → 14 → 15 → 16 ("19 consolidando no final, antes do 13"). Nas demais trilhas a ordem é a da especificação.
+17. **Registro consolidado**: agrupa sempre 03, 06, 07 e 08 num único formulário, no lugar da primeira delas na trilha — mesmo quando a trilha original não tem a 03 (correção), porque o modo deve "preservar requisitos". Regras de executor e aprovador: as da PDSS-06. Só disponível para risco Baixo.
+18. **Emergência**: 17 → 10 → 11 → 13; depois de publicada, abre a regularização retroativa (08 → 09 → 12, em sequência) com prazo de **5 dias úteis** contados da aprovação da 13 (proposta, sinalizada na tela). A demanda fica com status "Regularização pendente" até a última etapa retroativa.
+19. **Fase de etapas transversais** (para painel e kanban): 17 → fase 1; 18 → fase 7; 19 e 20 → fase 6. Demandas concluídas ficam fora do kanban por padrão (há a opção "Mostrar concluídas").
+    Por quê: o kanban tem 7 colunas, uma por fase.
+20. **Demanda parada**: a etapa atual não muda há mais de 5 dias (desde a liberação, envio ou devolução).
+21. **Responsável padrão** de cada etapa: o primeiro executor configurado (ou quem já executou antes, ou quem registrou a demanda, se puder executar a 01). Outro executor permitido pode **assumir** a etapa (evento de auditoria).
+22. **Versão do registro**: conta os envios para aprovação (v1, v2…). Antes do primeiro envio, "Rascunho".
+23. **"Salvar rascunho"** também gera evento de auditoria (toda ação é registrada).
+24. **Campos pré-preenchidos** com os dados do cadastro (problema atual e área na 01; sistema na 17, 18 e 20), configurados em `CAMPOS_PREENCHIDOS_NO_REGISTRO`.
+25. **DPO removido.** A proposta de consultar José (DPO) nas etapas 03, 10 e 18 foi retirada do MVP a pedido. O campo "Envolve dados pessoais" continua no cadastro, só como informação da demanda.
+26. **Matriz RACI**: R/A/C/I estáticos por etapa em `src/config/pdss.ts`. Destaque laranja para quem tem 8 ou mais "A" (Vitor). Itens C/I que a especificação não detalha foram inferidos das descrições (ex.: PDSS-20 informa Vitor e Abner; PDSS-09 consulta o solicitante).
+
+## Dados de demonstração
+
+27. **8 demandas**, geradas executando o próprio motor com datas retroativas, para que a auditoria seja coerente. A demanda de sistema novo aguardando a 08 é também a "parada há 9 dias com Vitor" (dois itens da lista da especificação na mesma demanda, para ficar em 8).
+28. As datas são relativas ao momento em que os dados são carregados (ou restaurados), para que "parada há 9 dias" e "prazo vencendo" continuem verdadeiros em qualquer dia da apresentação.
+29. Nomes de pessoas: só os primeiros nomes da especificação. Sistemas e textos são fictícios.
+
+## Impressão
+
+30. **Rota própria** `/demandas/:id/etapas/:etapaId/imprimir` sem o menu do sistema, no layout do documento (logotipo, "COMURG / ENGENHARIA DE SOFTWARE", "PDSS-XX | Nome", rodapé "PDSS-XX • v0.1 | Minuta para validação"), com CSS de impressão A4. O PDF sai pelo navegador.
+    Descartada: geração de PDF por biblioteca (desnecessária no MVP).
+
+## Verificação
+
+31. Criado `npm run teste:fluxo` (Node + Vite SSR, sem dependência nova), que percorre todas as trilhas trocando de usuário e confere segregação, bloqueio 11 → 13, dispensa proibida em 10/11, devolução sem motivo, correção vinculada e regularização de emergência.
+
+## Conferência com o Kit PDSS (PDSS-00 a PDSS-20, v0.1)
+
+32. **Conferência automática** dos 20 documentos contra `src/config/pdss.ts`: nomes, campos (na ordem), critérios de conclusão, colunas da PDSS-19 e catálogo do PDSS-00 conferem. Os textos de Execução e Aprovação foram ajustados para a redação exata dos documentos (06, 07, 09, 11, 12, 17, 18, 20).
+33. **PDSS-00, seção 1** — "Quando Vitor desenvolve, Rodrigo assume a aprovação técnica do desenvolvimento e da publicação": além da 06 (segregação) e da 11, a aprovação da **07 (revisão)** e da **13 (publicação)** também passa a Rodrigo quando Vitor executou a PDSS-06.
+34. **Fases** com os nomes e descrições do PDSS-00 (a fase 2 é "Refinar requisitos e arquitetura").
+35. **PDSS-17**: a aprovação aparece como no documento ("Conforme fase e natureza da mudança"); a regra provisória do MVP (Vitor; Rafael/Regilson se risco Alto) aparece separada, com o selo "Regra do MVP".
+36. **PDSS-18**: o campo "Exige correção de software?" não está no modelo; fica marcado como "Campo do sistema" e não sai na impressão.
+37. **Layout do documento** na tela e na impressão: cabeçalho "COMURG / ENGENHARIA DE SOFTWARE / PROPOSTA", rótulos "Execução" e "Aprovação", seção "Registro e evidências", "Não aplicável (justificar)", "Justificativa / evidências vinculadas" e "Aprovador / data".
+38. **Divergências mantidas de propósito** (vêm da especificação do MVP, não do kit): "Não aplicável" proibido nas etapas 10 e 11 (o kit permite em todas); prazo de regularização de 5 dias úteis (o kit diz "a definir"); trilhas por tipo de demanda e os tipos Incidente, Infraestrutura e Emergência (o kit não define trilhas); registro consolidado restrito a risco Baixo (o kit diz "demandas simples").
+39. **Não verificável**: o PDSS-00 cita a fonte "matriz-raci-atualizada(1).html", que não veio no kit. Os papéis C e I da Matriz RACI continuam inferidos e precisam ser conferidos com essa matriz.
+
+## Ajustes pedidos em 14/12/2026
+
+40. **Solicitante genérico**: "Maria – Diretoria Operacional" virou "Solicitante" (área demandante). Nas demandas, o solicitante aparece como "Solicitante — <área>".
+41. **Origem interna/terceiro retirada**: saiu o passo "Origem" do cadastro, o filtro e a coluna da lista e o rótulo "Evidência entregue pelo fornecedor" nas etapas 03 a 08. A demanda de integração da demonstração passou a ser interna. O formato dos dados mudou (versão 2): dados salvos no navegador em versão anterior são substituídos pelos de demonstração.
+42. **Trilha editável na prévia**: no cadastro, a trilha padrão do tipo pode ser alterada — incluir qualquer uma das 20 etapas, retirar e reordenar. Regras, lidas da configuração:
+    - não pode ficar vazia nem repetir etapa;
+    - etapas não dispensáveis da trilha padrão (10 e 11) não podem ser retiradas — retirar seria dispensar sem justificativa;
+    - uma etapa exigida (11) tem de vir antes da que depende dela (13);
+    - incluir a 13 numa trilha que não tinha nem a 11 nem a 13 gera só um aviso.
+    As etapas de regularização da emergência ficam fixas. A demanda ganha o selo "Trilha personalizada" e a auditoria registra a trilha padrão, a usada e o que foi retirado ou incluído.
+    Descartada: editar a trilha depois de criada a demanda (exigiria regras para etapas já aprovadas).
+
+## Bloqueios
+
+Nenhum item ficou bloqueado.

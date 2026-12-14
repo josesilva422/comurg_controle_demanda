@@ -1,0 +1,125 @@
+import type { Natureza, PessoaId, Risco, TipoDemandaId } from '../config/pdss'
+
+export type StatusEtapa =
+  | 'nao_iniciada'
+  | 'em_preenchimento'
+  | 'aguardando_aprovacao'
+  | 'aprovada'
+  | 'devolvida'
+  | 'nao_aplicavel'
+  | 'bloqueada'
+
+export type StatusDemanda =
+  | 'em_andamento'
+  | 'aguardando_aprovacao'
+  | 'devolvida'
+  | 'regularizacao_pendente'
+  | 'concluida'
+
+export interface Substituicao {
+  original: PessoaId
+  motivo: string
+}
+
+export interface EtapaInstancia {
+  id: string
+  /** Um código (etapa simples) ou vários (registro consolidado). */
+  codigos: string[]
+  /** Etapa retroativa de regularização (emergência). */
+  regularizacao?: boolean
+  status: StatusEtapa
+  responsavel: PessoaId
+  /** Quem enviou o registro para aprovação. */
+  executor?: PessoaId
+  /** Valores dos campos, chave `CC.n` (código.campo). */
+  valores: Record<string, string>
+  /** Número de envios para aprovação (versão do registro). */
+  versao: number
+  motivoDevolucao?: string
+  justificativaNA?: string
+  decisao?: {
+    tipo: 'aprovado' | 'devolvido' | 'nao_aplicavel'
+    por: PessoaId
+    em: string
+    comentario?: string
+  }
+  iniciadaEm?: string
+  atualizadaEm?: string
+  /** Prazo (ISO) — usado na regularização de emergência. */
+  prazo?: string
+}
+
+export interface EventoAuditoria {
+  id: string
+  em: string
+  por: PessoaId
+  acao: string
+  etapa?: string
+  comentario?: string
+}
+
+export interface Anexo {
+  id: string
+  nome: string
+  tamanhoKb: number
+  por: PessoaId
+  em: string
+  etapaId?: string
+}
+
+export interface LinhaRastreabilidade {
+  id: string
+  demanda: string
+  requisito: string
+  criterio: string
+  commit: string
+  teste: string
+  aceite: string
+  versao: string
+}
+
+export interface Demanda {
+  id: string
+  titulo: string
+  sistema: string
+  areaSolicitante: string
+  solicitanteNome: string
+  descricao: string
+  natureza: Natureza
+  tipo: TipoDemandaId
+  risco: Risco
+  consolidado: boolean
+  dadosPessoais: boolean
+  trilhaPersonalizada?: string[]
+  vinculadaA?: string
+  criadaEm: string
+  criadaPor: PessoaId
+  concluidaEm?: string
+  etapas: EtapaInstancia[]
+  auditoria: EventoAuditoria[]
+  anexos: Anexo[]
+  rastreabilidade: LinhaRastreabilidade[]
+}
+
+export interface NovaDemandaInput {
+  titulo: string
+  sistema: string
+  areaSolicitante: string
+  solicitanteNome: string
+  descricao: string
+  natureza: Natureza
+  tipo: TipoDemandaId
+  /** Sequência de etapas escolhida no cadastro, quando difere da trilha padrão do tipo. */
+  trilhaPersonalizada?: string[]
+  risco: Risco
+  consolidado: boolean
+  dadosPessoais: boolean
+  vinculadaA?: string
+}
+
+export interface EstadoPersistido {
+  versaoEsquema: number
+  sequencia: number
+  demandas: Demanda[]
+  usuarioAtual: PessoaId
+}

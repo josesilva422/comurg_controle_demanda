@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@font-face { font-family: "DM Sans"; src: url("/fonts/DMSans-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("/fonts/DMSans-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("/fonts/DMSans-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("/fonts/DMSans-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("/fonts/DMSans-Black.ttf") format("truetype"); font-weight: 900; font-display: swap; }
+
+/* Paleta oficial COMURG (Manual de Identidade Visual 2026, Resolução nº 9/2026) */
+@theme {
+  --font-sans: "DM Sans", Arial, sans-serif;
+  --color-verde: #0F870D;
+  --color-verde-escuro: #005F27;
+  --color-verde-claro: #7ABA61;
+  --color-verde-limao: #50BF34;
+  --color-verde-10: #EAF4E9;
+  --color-laranja: #F37021;
+  --color-azul: #3E4095;
+  --color-ouro: #F2A13F;
+}
+
+body {
+  @apply bg-slate-50 text-slate-800 antialiased;
+}
+
+.faixa-comurg {
+  height: 6px;
+  background: linear-gradient(90deg, #F37021 0 25%, #0F870D 25% 72%, #005F27 72% 87%, #3E4095 87% 100%);
+}
+
+@utility campo {
+  @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-verde focus:ring-2 focus:ring-verde/20 disabled:bg-slate-50 disabled:text-slate-600;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primario { @apply btn bg-verde text-white hover:bg-verde-escuro; }
+@utility btn-secundario { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-100; }
+@utility btn-perigo { @apply btn bg-red-700 text-white hover:bg-red-800; }
+@utility cartao { @apply rounded-lg border border-slate-200 bg-white shadow-sm; }
+@utility titulo-secao { @apply text-xs font-bold uppercase tracking-wider text-slate-500; }
+
+/* ---------------- Impressão ---------------- */
+@media print {
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  body { background: white; }
+  .nao-imprimir { display: none !important; }
+  .documento { box-shadow: none !important; border: 0 !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+  .rodape-impressao { position: fixed; bottom: 0; left: 0; right: 0; }
+  .quebra-evitar { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
