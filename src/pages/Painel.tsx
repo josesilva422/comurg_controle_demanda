@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { DIAS_PARADA, FASES, nomePessoa, type PessoaId } from '../config/pdss'
 import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, Vazio } from '../components/comuns'
-import { diasParada, estaParada, etapaAtual, faseDemanda, prazoRegularizacao, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
+import { diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, prazoRegularizacao, responsavelAtual, rotuloEtapa, situacaoRegularizacao, statusDemanda } from '../lib/fluxo'
 import { pendenciasPorPessoa } from '../lib/pendencias'
 import { data, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
@@ -13,7 +13,7 @@ export default function Painel() {
 
   const n = useMemo(() => {
     const agora = new Date()
-    const ativas = demandas.filter((d) => statusDemanda(d) !== 'concluida')
+    const ativas = demandas.filter(estaAtiva)
     return {
       andamento: ativas.length,
       aguardando: demandas.filter((d) => statusDemanda(d) === 'aguardando_aprovacao').length,
@@ -25,6 +25,7 @@ export default function Painel() {
         return c.getMonth() === agora.getMonth() && c.getFullYear() === agora.getFullYear()
       }).length,
       emergencias: demandas.filter((d) => statusDemanda(d) === 'regularizacao_pendente').length,
+      emergenciasVencidas: demandas.filter((d) => situacaoRegularizacao(d)?.estado === 'vencido').length,
       porFase: FASES.map((f) => ({ fase: f, total: ativas.filter((d) => faseDemanda(d) === f.id).length })),
       paradasLista: ativas
         .map((d) => ({ d, dias: diasParada(d) }))
@@ -46,7 +47,7 @@ export default function Painel() {
     { rotulo: 'Devolvidas', valor: n.devolvidas, icone: Undo2, cor: 'text-red-700', to: '/demandas?status=devolvida' },
     { rotulo: `Paradas há mais de ${DIAS_PARADA} dias`, valor: n.paradas, icone: AlarmClock, cor: 'text-laranja', to: '/demandas?parada=1' },
     { rotulo: 'Concluídas no mês', valor: n.concluidasMes, icone: CheckCircle2, cor: 'text-verde', to: '/demandas?status=concluida' },
-    { rotulo: 'Emergências com regularização pendente', valor: n.emergencias, icone: Siren, cor: 'text-red-700', to: '/demandas?status=regularizacao_pendente' },
+    { rotulo: 'Emergências com regularização pendente', valor: n.emergencias, icone: Siren, cor: 'text-red-700', to: '/demandas?status=regularizacao_pendente', alerta: n.emergenciasVencidas ? `${n.emergenciasVencidas} com prazo vencido` : undefined },
   ]
 
   return (
@@ -59,6 +60,7 @@ export default function Painel() {
             <c.icone className={`h-5 w-5 ${c.cor}`} />
             <div className="mt-3 text-3xl font-extrabold text-slate-900">{c.valor}</div>
             <div className="mt-1 text-xs font-medium leading-snug text-slate-600">{c.rotulo}</div>
+            {'alerta' in c && c.alerta && <div className="mt-1.5 rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-700">{c.alerta}</div>}
           </Link>
         ))}
       </div>
@@ -134,6 +136,7 @@ export default function Painel() {
             {n.paradasLista.map(({ d, dias }) => {
               const e = etapaAtual(d)!
               const prazo = prazoRegularizacao(d)
+              const sp = situacaoRegularizacao(d)
               return (
                 <tr key={d.id} className="hover:bg-slate-50">
                   <td className="px-5 py-2.5">
@@ -143,7 +146,7 @@ export default function Painel() {
                   <td className="px-3 py-2.5 text-slate-700">{rotuloEtapa(e)}</td>
                   <td className="px-3 py-2.5">
                     <StatusDemandaBadge status={statusDemanda(d)} />
-                    {prazo && <div className="mt-1 text-xs text-red-700">Prazo: {data(prazo)}</div>}
+                    {prazo && sp && <div className={`mt-1 text-xs ${sp.estado === 'no_prazo' ? 'text-slate-600' : 'font-semibold text-red-700'}`}>Prazo {data(prazo)} · {sp.texto}</div>}
                   </td>
                   <td className="px-3 py-2.5"><Pessoa id={responsavelAtual(d)} /></td>
                   <td className={`px-5 py-2.5 text-right font-bold ${dias > DIAS_PARADA ? 'text-red-700' : 'text-slate-700'}`}>{plural(dias, 'dia', 'dias')}</td>

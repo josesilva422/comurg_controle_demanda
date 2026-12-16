@@ -98,7 +98,8 @@ src/
 | `ETAPAS_CONSOLIDADAS`, `ETAPA_REGRA_CONSOLIDADO` | Registro consolidado (03, 06, 07, 08; regras da 06) |
 | `COLUNAS_RASTREABILIDADE` | Colunas da matriz da PDSS-19 |
 | `CAMPOS_PREENCHIDOS_NO_REGISTRO` | Campos de etapa preenchidos com dados do cadastro |
-| `PRAZO_REGULARIZACAO_DIAS_UTEIS`, `DIAS_PARADA` | Prazos (5 dias úteis; parada após 5 dias) |
+| `PRAZO_REGULARIZACAO_DIAS_UTEIS`, `DIAS_PARADA`, `DIAS_ALERTA_PRAZO` | Prazos (5 dias úteis; parada após 5 dias; "vencendo" a 1 dia do fim) |
+| `podemCancelarDemanda()` | Quem pode cancelar uma demanda (proposta: o patrocinador) |
 | `RISCOS`, `SELO_TEXTO`, `AVISO_SEGREDOS`, `VERSAO_PDSS` | Listas e textos fixos |
 
 ### `EtapaDef` — definição de uma etapa
@@ -149,6 +150,7 @@ classDiagram
       vinculadaA
       criadaEm
       concluidaEm
+      cancelamento
     }
     class EtapaInstancia {
       id
@@ -197,7 +199,7 @@ classDiagram
 - Valores de campo usam a chave `código.n` (ex.: `03.4`), definida em `CampoDef.id`.
 - `versao` conta os envios para aprovação (v1, v2…).
 - Status de etapa: `nao_iniciada`, `em_preenchimento`, `aguardando_aprovacao`, `aprovada`, `devolvida`, `nao_aplicavel`, `bloqueada` (este só para exibição).
-- Status da demanda é **derivado** (não armazenado): `em_andamento`, `aguardando_aprovacao`, `devolvida`, `regularizacao_pendente`, `concluida`.
+- Status da demanda é **derivado** (não armazenado): `cancelada` (se houver `cancelamento`), `em_andamento`, `aguardando_aprovacao`, `devolvida`, `regularizacao_pendente`, `concluida`. Demanda cancelada não tem etapa atual; `primeiraAberta` indica onde ela parou.
 
 O estado salvo (`EstadoPersistido`) é `{ versaoEsquema, sequencia, demandas, usuarioAtual }`.
 
@@ -237,17 +239,20 @@ Ao aprovar ou dispensar, `liberarProxima` abre a próxima etapa da trilha. Quand
 | Trilha personalizada no cadastro, com validação | `validarTrilha`, `montarTrilha`, `descreverPersonalizacao` |
 | Emergência: regularização com prazo em dias úteis | `liberarProxima`, `addDiasUteis` |
 | Incidente com "exige correção = sim" abre Correção vinculada | `aprovar` → `ResultadoDecisao.vinculada` |
+| Envio exige ao menos um campo preenchido; a tela pede confirmação se houver campos vazios e mostra ao aprovador quais ficaram vazios | `camposDoRegistro`, `camposVazios`, `enviarParaAprovacao` |
+| Cancelamento com justificativa pelo patrocinador; depois disso nada mais é preenchido ou decidido | `quemPodeCancelar`, `cancelarDemanda`, `podePreencher`/`podeDecidir` |
+| Prazo no prazo / vencendo / vencido (dias de calendário) | `situacaoPrazo`, `situacaoRegularizacao` |
 | Auditoria só de acréscimo em toda ação | `evento` (interno) |
 
 ### Ações (todas puras)
 
-`criarDemanda`, `salvarRascunho`, `assumirEtapa`, `enviarParaAprovacao`, `aprovar`, `devolver`, `marcarNaoAplicavel`, `adicionarAnexo`, `salvarRastreabilidade`, `registrarVinculo`.
+`criarDemanda`, `salvarRascunho`, `assumirEtapa`, `enviarParaAprovacao`, `aprovar`, `devolver`, `marcarNaoAplicavel`, `cancelarDemanda`, `adicionarAnexo`, `salvarRastreabilidade`, `registrarVinculo`.
 
 Cada ação recebe a demanda, **clona** (`structuredClone`), aplica a regra, registra o evento e devolve a nova demanda. Violação de regra lança `ErroFluxo` com mensagem em português, que o estado global mostra como aviso.
 
 ### Consultas
 
-`etapaAtual`, `statusDemanda`, `statusVisual`, `faseDemanda`, `responsavelAtual`, `diasParada`, `estaParada`, `prazoRegularizacao`, `executoresPermitidos`, `requisitosPendentes`, `rotuloEtapa`, `nomeEtapa`, `codigoEtapa`.
+`etapaAtual`, `primeiraAberta`, `statusDemanda`, `statusVisual`, `estaAtiva`, `faseDemanda`, `responsavelAtual`, `diasParada`, `estaParada`, `prazoRegularizacao`, `situacaoPrazo`, `situacaoRegularizacao`, `camposVazios`, `quemPodeCancelar`, `executoresPermitidos`, `requisitosPendentes`, `rotuloEtapa`, `nomeEtapa`, `codigoEtapa`.
 
 ## 7. Telas e rotas
 
@@ -272,6 +277,12 @@ Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `LinhaD
 - Usuário salvo que não existe mais em `PESSOAS` volta para Vitor.
 - "Restaurar dados de demonstração" regenera os dados com `gerarDadosDemo()`.
 
+### Exportar e importar
+
+Na barra lateral, **Exportar dados** baixa um arquivo `esteira-pdss-AAAA-MM-DD.json` com o estado completo (`gerarBackup`: `{ app, exportadoEm, versaoEsquema, sequencia, demandas, usuarioAtual }`). **Importar dados** lê um arquivo desses e, após confirmação, substitui os dados do navegador.
+
+`lerBackup` recusa, com mensagem em português: arquivo que não é JSON, arquivo de outro sistema (`app` diferente), cópia de outra versão de esquema e cópia sem demandas ou com demanda malformada. Serve para levar um cenário de uma máquina para outra ou guardar o estado antes de uma apresentação.
+
 ### Dados de demonstração (`src/data/seed.ts`)
 
 A classe `Roteiro` cria cada demanda e executa as ações do próprio motor com datas retroativas (`passa(dias)`, `envia`, `aprova`, `devolve`…). Assim, auditoria, versões e status são sempre coerentes, e as datas são relativas ao momento do carregamento ("parada há 9 dias" continua verdadeiro em qualquer dia).
@@ -294,6 +305,10 @@ A classe `Roteiro` cria cada demanda e executa as ações do próprio motor com 
 - segregação Vitor → Rodrigo nas etapas 06, 07, 11 e 13; autor da 06 não revisa a 07;
 - incidente gera correção vinculada; emergência ganha prazo de regularização;
 - trilha personalizada: validações e registro na auditoria;
+- envio com todos os campos vazios é recusado;
+- cancelamento: só o patrocinador, com justificativa, e nada mais é feito depois;
+- situação de prazo (no prazo, vencendo, vencido);
+- exportar e importar: ida e volta igual, e arquivos inválidos recusados;
 - dados de demonstração cobrem os estados esperados.
 
 Não há testes de interface automatizados; as telas são conferidas manualmente.
@@ -324,7 +339,7 @@ Depois de qualquer alteração: `npm run build` e `npm run teste:fluxo`; registr
 
 ## 13. Limitações e próximos passos
 
-Limitações do MVP: sem login (seleção manual de pessoa), dados presos ao navegador, anexos só simulados (nome e tamanho), sem e-mail, sem integração com SEI ou Git, a trilha só é editável no cadastro.
+Limitações do MVP: sem login (seleção manual de pessoa), dados presos ao navegador (há exportar/importar manual), anexos só simulados (nome e tamanho), sem e-mail, sem integração com SEI ou Git, a trilha só é editável no cadastro.
 
 Caminho para produção (depende de aprovação da gestão):
 

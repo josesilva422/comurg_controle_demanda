@@ -396,6 +396,16 @@ export const ETAPAS: EtapaDef[] = [
   },
 ]
 
+/**
+ * Quem pode cancelar (arquivar) uma demanda que não vai seguir — por exemplo, recusada
+ * na formalização ou na priorização. Proposta do MVP: o patrocinador da demanda, isto é,
+ * quem aprova as etapas 01 e 02 (Rafael para técnica/executiva, Regilson para negócio).
+ */
+export const podemCancelarDemanda = (ctx: ContextoRegra): PessoaId[] => [patrocinador(ctx)]
+
+/** Prazo é destacado como "vencendo" quando faltam até N dias. */
+export const DIAS_ALERTA_PRAZO = 1
+
 export const etapaDef = (codigo: string): EtapaDef => {
   const e = ETAPAS.find((x) => x.codigo === codigo)
   if (!e) throw new Error(`Etapa PDSS-${codigo} não configurada`)

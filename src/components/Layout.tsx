@@ -1,5 +1,5 @@
-import { BookOpen, ClipboardList, Grid3x3, Inbox, LayoutDashboard, PlusCircle, RotateCcw, UserCircle2 } from 'lucide-react'
-import { useState } from 'react'
+import { BookOpen, ClipboardList, Download, Grid3x3, Inbox, LayoutDashboard, PlusCircle, RotateCcw, Upload, UserCircle2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { PESSOAS, type PessoaId } from '../config/pdss'
 import { usePendencias } from '../lib/pendencias'
@@ -21,6 +21,23 @@ export default function Layout() {
   const restaurar = useStore((s) => s.restaurarDemo)
   const pend = usePendencias(usuario)
   const [confirmar, setConfirmar] = useState(false)
+  const exportar = useStore((s) => s.exportar)
+  const importar = useStore((s) => s.importar)
+  const avisar = useStore((s) => s.avisar)
+  const arquivo = useRef<HTMLInputElement>(null)
+  const [importacao, setImportacao] = useState<{ nome: string; texto: string } | null>(null)
+
+  const baixarCopia = () => {
+    const backup = exportar()
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `esteira-pdss-${backup.exportadoEm.slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    avisar('sucesso', `Cópia exportada: ${backup.demandas.length} demanda(s).`)
+  }
   const total = pend.preencher.length + pend.aprovar.length
 
   return (
@@ -49,8 +66,27 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
-          <div className="border-t border-slate-200 p-3">
-            <button onClick={() => setConfirmar(true)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100">
+          <div className="space-y-0.5 border-t border-slate-200 p-3">
+            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Dados deste navegador</div>
+            <button onClick={baixarCopia} className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100">
+              <Download className="h-3.5 w-3.5" /> Exportar dados
+            </button>
+            <button onClick={() => arquivo.current?.click()} className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100">
+              <Upload className="h-3.5 w-3.5" /> Importar dados
+            </button>
+            <input
+              ref={arquivo}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              aria-label="Arquivo de dados para importar"
+              onChange={async (ev) => {
+                const f = ev.target.files?.[0]
+                ev.target.value = ''
+                if (f) setImportacao({ nome: f.name, texto: await f.text() })
+              }}
+            />
+            <button onClick={() => setConfirmar(true)} className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100">
               <RotateCcw className="h-3.5 w-3.5" /> Restaurar dados de demonstração
             </button>
           </div>
@@ -87,6 +123,20 @@ export default function Layout() {
         </div>
       </div>
       <Avisos />
+      <Modal
+        titulo="Importar dados"
+        aberto={importacao !== null}
+        onFechar={() => setImportacao(null)}
+        rodape={
+          <>
+            <button className="btn-secundario" onClick={() => setImportacao(null)}>Cancelar</button>
+            <button className="btn-primario" onClick={() => { if (importacao && importar(importacao.texto)) setImportacao(null) }}>Importar e substituir</button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-700">Arquivo: <strong>{importacao?.nome}</strong></p>
+        <p className="mt-2 text-sm text-slate-700">Os dados atuais deste navegador serão <strong>substituídos</strong> pelos do arquivo. Se quiser guardar os atuais, exporte antes.</p>
+      </Modal>
       <Modal
         titulo="Restaurar dados de demonstração"
         aberto={confirmar}

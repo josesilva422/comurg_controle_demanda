@@ -9,6 +9,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: '
 const f = await server.ssrLoadModule('/src/lib/fluxo.ts')
 const cfg = await server.ssrLoadModule('/src/config/pdss.ts')
 const seed = await server.ssrLoadModule('/src/data/seed.ts')
+const repo = await server.ssrLoadModule('/src/data/repository.ts')
 
 let falhas = 0
 const ok = (cond, msg) => {
@@ -26,6 +27,17 @@ const deveFalhar = (fn, msg) => {
   }
 }
 
+/** Preenche o mínimo exigido para enviar a etapa (um campo; linha na matriz se for a PDSS-19). */
+function preencher(d, e, extra = {}) {
+  const campos = f.camposDoRegistro(e)
+  if (campos.some((c) => c.tipo === 'tabela') && !d.rastreabilidade.length) {
+    d = f.salvarRastreabilidade(d, [{ id: 'r1', demanda: d.id, requisito: 'RF-01', criterio: 'CA-01', commit: 'abc', teste: 'CT-01 ok', aceite: 'ok', versao: 'v1' }], 'rodrigo', agora())
+  }
+  const texto = campos.find((c) => c.tipo !== 'tabela')
+  return { d, valores: { ...(texto ? { [texto.id]: 'Registro de teste' } : {}), ...extra } }
+}
+
+let vaziasTestadas = 0
 let t = Date.parse('2026-11-02T12:00:00Z')
 const agora = () => new Date((t += 3600_000)).toISOString()
 
@@ -44,8 +56,14 @@ function percorrer(tipo, extras = {}) {
       const e11 = d.etapas.find((x) => x.codigos.includes('11'))
       ok(!e11 || e11.status === 'aprovada', `${tipo}: 13 liberada sem a 11 aprovada`)
     }
-    const valores = e.codigos.includes('18') ? { '18.correcao': 'sim' } : {}
     const executor = e.responsavel
+    if (f.camposVazios(d, e).length === f.camposDoRegistro(e).length) {
+      deveFalhar(() => f.enviarParaAprovacao(d, e.id, {}, executor, agora()), `${tipo}: ${f.codigoEtapa(e)} enviada com todos os campos vazios`)
+      vaziasTestadas++
+    }
+    const p = preencher(d, e, e.codigos.includes('18') ? { '18.correcao': 'sim' } : {})
+    d = p.d
+    const valores = p.valores
     ok(f.podePreencher(d, e, executor), `${tipo}: ${cfg.nomePessoa(executor)} não consegue preencher ${f.codigoEtapa(e)}`)
     d = f.enviarParaAprovacao(d, e.id, valores, executor, agora())
     const e2 = d.etapas.find((x) => x.id === e.id)
@@ -83,11 +101,13 @@ for (const tipo of cfg.TIPOS_DEMANDA) {
   let d = f.criarDemanda({ titulo: 'Seg', sistema: 'S', areaSolicitante: 'A', solicitanteNome: 'M', descricao: 'D', natureza: 'negocio', tipo: 'correcao', risco: 'medio', consolidado: false, dadosPessoais: false }, 'DEM-T-SEG', 'vitor', agora())
   while (!f.etapaAtual(d).codigos.includes('06')) {
     const e = f.etapaAtual(d)
-    d = f.enviarParaAprovacao(d, e.id, {}, e.responsavel, agora())
+    const p = preencher(d, e)
+    d = f.enviarParaAprovacao(p.d, e.id, p.valores, e.responsavel, agora())
     d = f.aprovar(d, e.id, f.resolverAprovador(d, f.etapaAtual(d)).aprovador, agora()).demanda
   }
   const e6 = f.etapaAtual(d)
-  d = f.enviarParaAprovacao(d, e6.id, {}, 'vitor', agora())
+  const p6 = preencher(d, e6)
+  d = f.enviarParaAprovacao(p6.d, e6.id, p6.valores, 'vitor', agora())
   const r = f.resolverAprovador(d, f.etapaAtual(d))
   ok(r.aprovador === 'rodrigo' && r.substituicao?.original === 'vitor', 'segregação Vitor → Rodrigo na 06')
   const e11 = d.etapas.find((e) => e.codigos.includes('11'))
@@ -111,6 +131,48 @@ for (const tipo of cfg.TIPOS_DEMANDA) {
   ok(f.trilhaIgual(d.etapas.map((e) => e.codigos[0]), custom), 'trilha personalizada não foi usada')
   ok(d.auditoria.some((a) => a.acao === 'Trilha personalizada'), 'personalização da trilha não foi para a auditoria')
   console.log('✓ Trilha personalizada')
+}
+
+ok(vaziasTestadas > 20, `poucas etapas vazias testadas (${vaziasTestadas})`)
+console.log(`✓ Envio com todos os campos vazios recusado (${vaziasTestadas} etapas)`)
+
+// Cancelamento (proposta): só o patrocinador cancela; depois nada mais pode ser feito.
+{
+  const base = { titulo: 'Can', sistema: 'S', areaSolicitante: 'A', solicitanteNome: 'M', descricao: 'D', natureza: 'negocio', tipo: 'evolucao', risco: 'medio', consolidado: false, dadosPessoais: false }
+  let d = f.criarDemanda(base, 'DEM-T-CAN', 'solicitante', agora())
+  ok(f.quemPodeCancelar(d).join() === 'regilson', 'cancelamento deveria caber ao patrocinador (Regilson, negócio)')
+  deveFalhar(() => f.cancelarDemanda(d, 'vitor', agora(), 'x'), 'Vitor cancelou sem ser o patrocinador')
+  deveFalhar(() => f.cancelarDemanda(d, 'regilson', agora(), '  '), 'cancelamento sem justificativa')
+  d = f.cancelarDemanda(d, 'regilson', agora(), 'Não priorizada.')
+  const e = f.primeiraAberta(d)
+  ok(f.statusDemanda(d) === 'cancelada' && !f.etapaAtual(d) && !f.estaAtiva(d), 'demanda cancelada com status errado')
+  ok(!f.podePreencher(d, e, e.responsavel), 'demanda cancelada ainda pode ser preenchida')
+  ok(f.quemPodeCancelar(d).length === 0, 'demanda cancelada pode ser cancelada de novo')
+  ok(d.auditoria.some((a) => a.acao === 'Demanda cancelada'), 'cancelamento não foi para a auditoria')
+  console.log('✓ Cancelamento de demanda')
+}
+
+// Prazo: no prazo, vencendo e vencido (dias de calendário).
+{
+  const hoje = new Date('2026-12-16T15:00:00')
+  const em = (dias) => new Date(hoje.getTime() + dias * 86400000).toISOString()
+  ok(f.situacaoPrazo(em(5), hoje.getTime()).estado === 'no_prazo', 'prazo em 5 dias deveria estar no prazo')
+  ok(f.situacaoPrazo(em(1), hoje.getTime()).estado === 'vencendo', 'prazo amanhã deveria estar vencendo')
+  ok(f.situacaoPrazo(em(0), hoje.getTime()).texto === 'Vence hoje', 'prazo hoje deveria dizer "Vence hoje"')
+  const v = f.situacaoPrazo(em(-3), hoje.getTime())
+  ok(v.estado === 'vencido' && v.texto === 'Vencido há 3 dias', `prazo de 3 dias atrás deveria estar vencido (veio "${v.texto}")`)
+  console.log('✓ Situação de prazo')
+}
+
+// Exportar / importar dados.
+{
+  const demo = seed.gerarDadosDemo()
+  const lido = repo.lerBackup(JSON.stringify(repo.gerarBackup(demo)))
+  ok(lido.demandas.length === demo.demandas.length && lido.sequencia === demo.sequencia, 'backup não volta igual ao exportado')
+  deveFalhar(() => repo.lerBackup('{isso não é json'), 'JSON inválido foi aceito')
+  deveFalhar(() => repo.lerBackup(JSON.stringify({ app: 'outro', demandas: [] })), 'arquivo de outro sistema foi aceito')
+  deveFalhar(() => repo.lerBackup(JSON.stringify({ ...repo.gerarBackup(demo), versaoEsquema: 1 })), 'backup de versão antiga foi aceito')
+  console.log('✓ Exportar / importar dados')
 }
 
 // Dados de demonstração coerentes.

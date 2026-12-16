@@ -2,6 +2,24 @@
 
 Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões no estilo [SemVer](https://semver.org/lang/pt-BR/). Os números de decisão citados estão no [DECISOES.md](DECISOES.md).
 
+## [0.6.0] — 2026-12-16
+
+### Adicionado
+- **Cancelar demanda** (proposta): o patrocinador encerra uma demanda que não vai seguir, com justificativa obrigatória. Novo status "Cancelada"; nenhuma etapa pode mais ser preenchida ou decidida (decisão 45).
+- **Exportar e importar dados** na barra lateral, para levar o cenário de um navegador para outro (decisão 46).
+- Aviso de **campos vazios** ao enviar uma etapa, com a lista do que ficou em branco; o aprovador vê o mesmo aviso (decisão 43).
+- Situação do prazo de regularização: "Faltam N dias", "Vence hoje/amanhã" ou "Vencido há N dias" no detalhe, na etapa, nas pendências e no painel (decisão 44).
+- Testes de envio vazio, cancelamento, prazo e exportar/importar no `npm run teste:fluxo`.
+
+### Corrigido
+- Prazo de regularização vencido aparecia como "(vencendo)".
+- Etapas de regularização no detalhe vinham fixas no texto ("08, 09 e 12"); agora saem da trilha da demanda.
+
+### Alterado
+- Não é mais possível enviar para aprovação uma etapa sem nenhum campo preenchido.
+- Quadro (kanban): a opção passa a ser "Mostrar concluídas e canceladas".
+- Anexos só podem ser incluídos em demanda em andamento.
+
 ## [0.5.0] — 2026-12-16
 
 ### Adicionado
@@ -58,6 +76,7 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 - Teste de fumaça do motor (`npm run teste:fluxo`).
 - `README.md` e `DECISOES.md`.
 
-[0.5.0]: https://github.com/josesilva422/comurg_controle_demanda/compare/cb0665d...main
+[0.6.0]: https://github.com/josesilva422/comurg_controle_demanda/compare/7199909...main
+[0.5.0]: https://github.com/josesilva422/comurg_controle_demanda/commit/7199909
 [0.4.0]: https://github.com/josesilva422/comurg_controle_demanda/commit/cb0665d
 [0.3.0]: https://github.com/josesilva422/comurg_controle_demanda/commit/3207847

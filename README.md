@@ -32,7 +32,7 @@ Abra `http://localhost:5173`. Outros comandos:
 7. **Nova demanda**: o assistente mostra a **prévia da trilha** com executor e aprovador de cada etapa, e permite **editar a trilha** (incluir, retirar e reordenar etapas).
 8. **Processo (PDSS-00)** e **Matriz RACI**: referência e lacunas ("Decisões pendentes", selos amarelos).
 
-"Restaurar dados de demonstração" (barra lateral) volta tudo ao estado inicial.
+"Restaurar dados de demonstração" (barra lateral) volta tudo ao estado inicial. Para levar um cenário a outro computador, use **Exportar dados** e, no outro navegador, **Importar dados**.
 
 ## O que o MVP demonstra
 

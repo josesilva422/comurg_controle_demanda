@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { DIAS_PARADA, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, tipoDemanda, type PessoaId } from '../config/pdss'
 import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, TagRisco, Vazio } from '../components/comuns'
 import type { Demanda, StatusDemanda } from '../data/types'
-import { diasParada, estaParada, etapaAtual, faseDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
+import { diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
 import { STATUS_DEMANDA, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
@@ -124,7 +124,7 @@ function Tabela({ demandas }: { demandas: Demanda[] }) {
                 <td className="px-3 py-2.5 text-xs text-slate-700">{e ? rotuloEtapa(e) : '—'}</td>
                 <td className="px-3 py-2.5">
                   <StatusDemandaBadge status={st} />
-                  {st !== 'concluida' && dias > DIAS_PARADA && <div className="mt-0.5 text-[11px] font-semibold text-red-700">parada há {dias} dias</div>}
+                  {estaAtiva(d) && dias > DIAS_PARADA && <div className="mt-0.5 text-[11px] font-semibold text-red-700">parada há {dias} dias</div>}
                 </td>
                 <td className="px-3 py-2.5"><Pessoa id={responsavelAtual(d)} /></td>
                 <td className="px-4 py-2.5 text-right">
@@ -142,12 +142,12 @@ function Tabela({ demandas }: { demandas: Demanda[] }) {
 
 function Kanban({ demandas }: { demandas: Demanda[] }) {
   const [mostrarConcluidas, setMostrar] = useState(false)
-  const visiveis = demandas.filter((d) => mostrarConcluidas || statusDemanda(d) !== 'concluida')
+  const visiveis = demandas.filter((d) => mostrarConcluidas || estaAtiva(d))
   return (
     <div>
       <label className="mb-3 flex items-center gap-2 text-sm text-slate-600">
         <input type="checkbox" checked={mostrarConcluidas} onChange={(e) => setMostrar(e.target.checked)} className="accent-verde" />
-        Mostrar concluídas (na fase da última etapa)
+        Mostrar concluídas e canceladas (na fase onde pararam)
       </label>
       <div className="grid auto-cols-[minmax(220px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
         {FASES.map((fase) => {
@@ -186,7 +186,7 @@ function CartaoKanban({ d }: { d: Demanda }) {
         <StatusDemandaBadge status={st} />
         {responsavelAtual(d) && <Avatar id={responsavelAtual(d) as PessoaId} />}
       </div>
-      {st !== 'concluida' && dias > DIAS_PARADA && <div className="mt-1.5 text-[11px] font-semibold text-red-700">Parada há {dias} dias</div>}
+      {estaAtiva(d) && dias > DIAS_PARADA && <div className="mt-1.5 text-[11px] font-semibold text-red-700">Parada há {dias} dias</div>}
     </Link>
   )
 }

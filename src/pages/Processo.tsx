@@ -14,6 +14,7 @@ const DECISOES_PENDENTES: { tema: string; situacao: string }[] = [
   { tema: 'Retenção', situacao: 'Prazo de retenção de backups e registros não definido.' },
   { tema: 'Prazos de exceção', situacao: `Regularização de emergência: o MVP usa ${PRAZO_REGULARIZACAO_DIAS_UTEIS} dias úteis como proposta.` },
   { tema: 'Dispensa das etapas 10 e 11', situacao: 'Proposta de ajuste: Segurança e Autorização de publicação não podem ser marcadas como "Não aplicável".' },
+  { tema: 'Cancelamento de demanda', situacao: 'O kit não prevê encerrar uma demanda recusada. Proposta do MVP: o patrocinador (aprovador da 01/02) cancela com justificativa, registrada na auditoria.' },
   { tema: 'Substitutos além de Vitor → Rodrigo', situacao: 'O MVP propõe Rodrigo → Vitor, TI Comurg → Vitor e Rafael ↔ Regilson para a segregação.' },
 ]
 

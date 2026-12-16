@@ -7,7 +7,7 @@ import { Modal, Pessoa, Selo, StatusEtapaBadge, Vazio } from '../components/comu
 import Rastreabilidade from '../components/Rastreabilidade'
 import type { Demanda, EtapaInstancia } from '../data/types'
 import {
-  codigoEtapa, defsDaEtapa, dispensavel, ehConsolidada, executoresPermitidos, nomeEtapa, podeDecidir,
+  camposDoRegistro, camposVazios, codigoEtapa, defsDaEtapa, etapaFinalizada, situacaoPrazo, dispensavel, ehConsolidada, executoresPermitidos, nomeEtapa, podeDecidir,
   podeMarcarNA, podePreencher, regraDef, requisitosPendentes, resolverAprovador, statusVisual,
 } from '../lib/fluxo'
 import { data, dataHora } from '../lib/ui'
@@ -29,6 +29,7 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
   const [comentario, setComentario] = useState('')
   const [modal, setModal] = useState<null | 'devolver' | 'na'>(null)
   const [texto, setTexto] = useState('')
+  const [confirmarEnvio, setConfirmarEnvio] = useState(false)
 
   const defs = defsDaEtapa(e)
   const regra = regraDef(e)
@@ -43,6 +44,9 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
   const liberada = e.status !== 'nao_iniciada'
   const selos = [...new Set(defs.flatMap((x) => x.selos.map((s) => SELO_TEXTO[s])))]
   const alterar = (k: string, v: string) => setValores((x) => ({ ...x, [k]: v }))
+  const totalCampos = camposDoRegistro(e).length
+  const vaziosAgora = camposVazios(d, e, valores)
+  const vaziosEnviados = camposVazios(d, e)
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -74,11 +78,19 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
             <strong>Registro consolidado</strong> (risco baixo): requisitos, plano, revisão e testes num único formulário, preservando requisitos, teste, revisão, autorização e versão.
           </Faixa>
         )}
-        {e.regularizacao && e.prazo && (
-          <Faixa cor="laranja" icone={<AlertTriangle className="h-4 w-4" />}>
-            <strong>Regularização retroativa de emergência</strong> — prazo até {data(e.prazo)}. <Selo>Proposta: 5 dias úteis</Selo>
+        {d.cancelamento && (
+          <Faixa cor="cinza" icone={<Ban className="h-4 w-4" />}>
+            <strong>Demanda cancelada</strong> por {nomePessoa(d.cancelamento.por)} em {dataHora(d.cancelamento.em)}. Justificativa: {d.cancelamento.justificativa} Nenhuma etapa pode ser preenchida ou decidida.
           </Faixa>
         )}
+        {e.regularizacao && e.prazo && !etapaFinalizada(e) && (() => {
+          const sp = situacaoPrazo(e.prazo)
+          return (
+            <Faixa cor={sp.estado === 'vencido' ? 'vermelho' : 'laranja'} icone={<AlertTriangle className="h-4 w-4" />}>
+              <strong>Regularização retroativa de emergência</strong> — prazo até {data(e.prazo)}. <strong>{sp.texto}.</strong> <Selo>Proposta: 5 dias úteis</Selo>
+            </Faixa>
+          )
+        })()}
       </div>
 
       {/* Documento */}
@@ -143,7 +155,14 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
           {editavel && (
             <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
               <button className="btn-secundario" onClick={() => st.salvarRascunho(d.id, e.id, valores)}>Salvar rascunho</button>
-              <button className="btn-primario" onClick={() => st.enviar(d.id, e.id, valores)}><Send className="h-4 w-4" /> Enviar para aprovação</button>
+              <button
+                className="btn-primario"
+                disabled={vaziosAgora.length === totalCampos}
+                title={vaziosAgora.length === totalCampos ? 'Preencha ao menos um campo do registro' : undefined}
+                onClick={() => (vaziosAgora.length ? setConfirmarEnvio(true) : st.enviar(d.id, e.id, valores))}
+              >
+                <Send className="h-4 w-4" /> Enviar para aprovação
+              </button>
             </div>
           )}
           {!editavel && liberada && (e.status === 'em_preenchimento' || e.status === 'devolvida') && executores.includes(usuario) && e.responsavel !== usuario && pendentes.length === 0 && (
@@ -178,6 +197,11 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
                   titulo={!naPermitido ? 'Etapa obrigatória — não pode ser dispensada' : undefined} />
               </div>
               {!naPermitido && <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-red-700"><Lock className="h-3.5 w-3.5" /> “Não aplicável” indisponível: etapa obrigatória — não pode ser dispensada. <Selo>Proposta de ajuste à minuta</Selo></p>}
+              {decide && vaziosEnviados.length > 0 && (
+                <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  <AlertTriangle className="mr-1 inline h-4 w-4" /> O registro foi enviado com {vaziosEnviados.length} de {totalCampos} campo(s) vazio(s): {vaziosEnviados.map((c) => c.rotulo).join('; ')}.
+                </div>
+              )}
               {decide && (
                 <label className="mt-3 block text-sm">
                   <span className="text-slate-600">Comentário da aprovação (opcional)</span>
@@ -197,6 +221,24 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
           )}
         </section>
       </article>
+
+      <Modal
+        titulo="Enviar com campos vazios?"
+        aberto={confirmarEnvio}
+        onFechar={() => setConfirmarEnvio(false)}
+        rodape={
+          <>
+            <button className="btn-secundario" onClick={() => setConfirmarEnvio(false)}>Voltar e preencher</button>
+            <button className="btn-primario" onClick={() => { if (st.enviar(d.id, e.id, valores)) setConfirmarEnvio(false) }}>Enviar assim mesmo</button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-700">{vaziosAgora.length} de {totalCampos} campo(s) do registro estão vazios:</p>
+        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-slate-800">
+          {vaziosAgora.map((c) => <li key={c.id}>{c.rotulo}</li>)}
+        </ul>
+        <p className="mt-3 text-xs text-slate-500">O aprovador verá quais campos ficaram vazios. Se um campo não se aplica, escreva o motivo nele em vez de deixá-lo em branco.</p>
+      </Modal>
 
       <Modal
         titulo={modal === 'devolver' ? 'Devolver etapa' : 'Marcar como não aplicável'}

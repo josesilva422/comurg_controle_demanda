@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { DIAS_PARADA, pessoa } from '../config/pdss'
 import { CabecalhoPagina, StatusEtapaBadge, Vazio } from '../components/comuns'
-import { diasDesde, resolverAprovador, rotuloEtapa, statusVisual } from '../lib/fluxo'
+import { diasDesde, resolverAprovador, rotuloEtapa, situacaoPrazo, statusVisual } from '../lib/fluxo'
 import { usePendencias, type Pendencia } from '../lib/pendencias'
 import { data, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
@@ -40,7 +40,10 @@ function Bloco({ titulo, icone, itens, acao, vazio }: { titulo: ReactNode; icone
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-bold text-verde-escuro">{d.id}</span>
                     <StatusEtapaBadge status={statusVisual(d, e)} />
-                    {e.regularizacao && e.prazo && <span className="font-semibold text-red-700">Regularização — prazo {data(e.prazo)}</span>}
+                    {e.regularizacao && e.prazo && (() => {
+                      const sp = situacaoPrazo(e.prazo)
+                      return <span className={`font-semibold ${sp.estado === 'no_prazo' ? 'text-orange-700' : 'rounded bg-red-50 px-1 text-red-700'}`}>Regularização — prazo {data(e.prazo)} · {sp.texto}</span>
+                    })()}
                     {r.substituicao && e.status === 'aguardando_aprovacao' && <span className="font-semibold text-amber-700">Você aprova por segregação (no lugar de {pessoa(r.substituicao.original).nome})</span>}
                   </div>
                   <div className="mt-1 font-semibold text-slate-900">{rotuloEtapa(e)}</div>

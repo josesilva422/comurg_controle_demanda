@@ -15,6 +15,7 @@ export type StatusDemanda =
   | 'devolvida'
   | 'regularizacao_pendente'
   | 'concluida'
+  | 'cancelada'
 
 export interface Substituicao {
   original: PessoaId
@@ -95,6 +96,8 @@ export interface Demanda {
   criadaEm: string
   criadaPor: PessoaId
   concluidaEm?: string
+  /** Demanda encerrada sem conclusão (proposta do MVP). */
+  cancelamento?: { por: PessoaId; em: string; justificativa: string }
   etapas: EtapaInstancia[]
   auditoria: EventoAuditoria[]
   anexos: Anexo[]

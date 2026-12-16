@@ -1,14 +1,14 @@
-import { ArrowRight, Link2, ShieldAlert, Siren } from 'lucide-react'
+import { ArrowRight, Ban, Link2, ShieldAlert, Siren } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { nomeFase, nomePessoa, tipoDemanda } from '../config/pdss'
 import Anexos from '../components/Anexos'
-import { Pessoa, Selo, StatusDemandaBadge, StatusEtapaBadge, TagRisco, Vazio } from '../components/comuns'
+import { Modal, Pessoa, Selo, StatusDemandaBadge, StatusEtapaBadge, TagRisco, Vazio } from '../components/comuns'
 import LinhaDoTempo from '../components/LinhaDoTempo'
 import Rastreabilidade from '../components/Rastreabilidade'
 import {
-  codigoEtapa, etapaAtual, nomeEtapa, podePreencher, prazoRegularizacao, regraDef, resolverAprovador,
-  responsavelAtual, statusDemanda, statusVisual,
+  codigoEtapa, deRegularizacao, estaAtiva, etapaAtual, nomeEtapa, podePreencher, prazoRegularizacao, primeiraAberta, quemPodeCancelar,
+  regraDef, resolverAprovador, responsavelAtual, situacaoRegularizacao, statusDemanda, statusVisual,
 } from '../lib/fluxo'
 import { data, dataHora } from '../lib/ui'
 import { useStore } from '../store/useStore'
@@ -21,6 +21,9 @@ export default function DemandaDetalhe() {
   const usuario = useStore((s) => s.usuarioAtual)
   const todas = useStore((s) => s.demandas)
   const [aba, setAba] = useState<(typeof ABAS)[number]>('Etapas')
+  const [cancelando, setCancelando] = useState(false)
+  const [justificativa, setJustificativa] = useState('')
+  const cancelar = useStore((s) => s.cancelar)
 
   if (!d) return <Vazio>Demanda {id} não encontrada. <Link className="text-verde-escuro underline" to="/demandas">Voltar</Link></Vazio>
 
@@ -29,6 +32,9 @@ export default function DemandaDetalhe() {
   const prazo = prazoRegularizacao(d)
   const vinculadas = todas.filter((x) => x.vinculadaA === d.id)
   const e19 = d.etapas.find((e) => e.codigos.includes('19'))
+  const sp = situacaoRegularizacao(d)
+  const podeCancelar = quemPodeCancelar(d)
+  const parouEm = primeiraAberta(d)
 
   return (
     <div>
@@ -49,18 +55,23 @@ export default function DemandaDetalhe() {
             <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900">{d.titulo}</h1>
             <p className="mt-1 max-w-3xl text-sm text-slate-600">{d.descricao}</p>
           </div>
-          {atual && atual.status !== 'nao_iniciada' && (
-            <Link to={`/demandas/${d.id}/etapas/${atual.id}`} className="btn-primario">
-              {podePreencher(d, atual, usuario) ? 'Preencher etapa atual' : 'Abrir etapa atual'} <ArrowRight className="h-4 w-4" />
-            </Link>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {podeCancelar.includes(usuario) && (
+              <button className="btn-secundario" onClick={() => { setJustificativa(''); setCancelando(true) }}><Ban className="h-4 w-4" /> Cancelar demanda</button>
+            )}
+            {atual && atual.status !== 'nao_iniciada' && (
+              <Link to={`/demandas/${d.id}/etapas/${atual.id}`} className="btn-primario">
+                {podePreencher(d, atual, usuario) ? 'Preencher etapa atual' : 'Abrir etapa atual'} <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
+          </div>
         </div>
 
         <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
           <Item rotulo="Tipo">{tipoDemanda(d.tipo).nome}</Item>
           <Item rotulo="Sistema">{d.sistema}</Item>
           <Item rotulo="Área solicitante">{d.areaSolicitante}</Item>
-          <Item rotulo="Etapa atual">{atual ? `PDSS-${codigoEtapa(atual)} · ${nomeEtapa(atual)}` : 'Concluída'}</Item>
+          <Item rotulo="Etapa atual">{atual ? `PDSS-${codigoEtapa(atual)} · ${nomeEtapa(atual)}` : d.cancelamento ? (parouEm ? `Cancelada na PDSS-${codigoEtapa(parouEm)}` : 'Cancelada') : 'Concluída'}</Item>
           <Item rotulo="Responsável atual"><Pessoa id={responsavelAtual(d)} /></Item>
         </dl>
 
@@ -72,11 +83,18 @@ export default function DemandaDetalhe() {
           </div>
         )}
 
-        {prazo && st === 'regularizacao_pendente' && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-laranja bg-orange-50 px-3 py-2 text-sm text-orange-900">
+        {d.cancelamento && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800">
+            <Ban className="h-4 w-4" />
+            <strong>Demanda cancelada</strong> por {nomePessoa(d.cancelamento.por)} em {dataHora(d.cancelamento.em)}. Justificativa: {d.cancelamento.justificativa}
+          </div>
+        )}
+
+        {prazo && sp && (
+          <div className={`mt-3 flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm ${sp.estado === 'vencido' ? 'border-red-300 bg-red-50 text-red-900' : 'border-laranja bg-orange-50 text-orange-900'}`}>
             <Siren className="h-4 w-4" />
-            <strong>Regularização pendente:</strong> etapas 08, 09 e 12 retroativas com prazo até {data(prazo)}
-            {new Date(prazo).getTime() - Date.now() < 2 * 86400000 && <span className="font-bold text-red-700">(vencendo)</span>}
+            <strong>Regularização pendente:</strong> etapas {deRegularizacao(d).map((e) => codigoEtapa(e)).join(', ')} retroativas com prazo até {data(prazo)}
+            <span className={`font-bold ${sp.estado === 'no_prazo' ? '' : 'text-red-700'}`}>({sp.texto})</span>
             <Selo titulo="O prazo ainda não está definido no PDSS">Proposta: 5 dias úteis</Selo>
           </div>
         )}
@@ -150,7 +168,7 @@ export default function DemandaDetalhe() {
           </div>
         )}
 
-        {aba === 'Anexos' && <div className="cartao p-5"><Anexos d={d} etapaId={undefined} /></div>}
+        {aba === 'Anexos' && <div className="cartao p-5"><Anexos d={d} etapaId={undefined} podeAnexar={estaAtiva(d)} /></div>}
 
         {aba === 'Auditoria' && (
           <div className="cartao p-5">
@@ -171,6 +189,24 @@ export default function DemandaDetalhe() {
           </div>
         )}
       </div>
+      <Modal
+        titulo={`Cancelar ${d.id}`}
+        aberto={cancelando}
+        onFechar={() => setCancelando(false)}
+        rodape={
+          <>
+            <button className="btn-secundario" onClick={() => setCancelando(false)}>Voltar</button>
+            <button className="btn-perigo" disabled={!justificativa.trim()} onClick={() => { if (cancelar(d.id, justificativa)) setCancelando(false) }}>Cancelar demanda</button>
+          </>
+        }
+      >
+        <p className="text-sm text-slate-700">A demanda deixa de seguir a trilha: nenhuma etapa poderá ser preenchida ou decidida. O histórico e a auditoria são mantidos.</p>
+        <label className="mt-3 block text-sm">
+          <span className="font-semibold text-slate-700">Justificativa (obrigatória)</span>
+          <textarea autoFocus className="campo mt-1" rows={4} value={justificativa} onChange={(ev) => setJustificativa(ev.target.value)} placeholder="Ex.: demanda não priorizada; atendida por outro sistema." />
+        </label>
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500"><Selo titulo="O kit PDSS não prevê cancelamento">Proposta</Selo> Pode cancelar: o patrocinador da demanda (aprovador das etapas 01 e 02).</p>
+      </Modal>
     </div>
   )
 }

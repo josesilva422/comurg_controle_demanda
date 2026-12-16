@@ -95,6 +95,15 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
     As etapas de regularização da emergência ficam fixas. A demanda ganha o selo "Trilha personalizada" e a auditoria registra a trilha padrão, a usada e o que foi retirado ou incluído.
     Descartada: editar a trilha depois de criada a demanda (exigiria regras para etapas já aprovadas).
 
+## Melhorias de 16/12/2026
+
+43. **Envio com campos vazios.** O motor recusa enviar para aprovação uma etapa sem nenhum campo do registro preenchido (campos de controle do sistema e sim/não não contam; a tabela da PDSS-19 conta se tiver linhas). Com alguns campos vazios, a tela lista quais são e pede confirmação; o aprovador vê o aviso "enviado com N campo(s) vazio(s)".
+    Descartada: tornar todos os campos obrigatórios — o kit não diz quais são, e há campos que não se aplicam a toda demanda (o executor pode escrever "não se aplica" e o motivo).
+44. **Prazo vencido.** O prazo de regularização passa a ter três situações, por dia de calendário: no prazo, vencendo (até 1 dia, `DIAS_ALERTA_PRAZO`) e vencido ("Vencido há N dias", em vermelho). Aparece no detalhe, no formulário da etapa, em Minhas pendências, na lista "Paradas há mais tempo" e no cartão de emergências do Painel.
+45. **Cancelar demanda (proposta).** O kit só prevê Aprovado, Devolvido e Não aplicável; não há como encerrar uma demanda recusada. O MVP propõe o status **Cancelada**: o patrocinador da demanda (Rafael ou Regilson, quem aprova a 01 e a 02) cancela com justificativa obrigatória, registrada na auditoria. Depois disso nenhuma etapa pode ser preenchida, decidida ou assumida, e a demanda sai dos indicadores de "em andamento" e "parada". Está nas decisões pendentes da tela Processo.
+    Descartada: permitir a Vitor cancelar (é executor em várias etapas e já concentra aprovações); reabrir demanda cancelada (fora do escopo do MVP).
+46. **Exportar e importar dados.** Como os dados ficam no navegador, a barra lateral ganhou "Exportar dados" (arquivo JSON) e "Importar dados" (substitui os atuais, com confirmação e validação do arquivo). Serve para levar cenários entre computadores e guardar o estado antes de apresentações.
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

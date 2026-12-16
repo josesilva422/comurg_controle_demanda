@@ -4,6 +4,7 @@
  */
 import {
   APROVADOR_FALLBACK,
+  DIAS_ALERTA_PRAZO,
   CAMPOS_PREENCHIDOS_NO_REGISTRO,
   DIAS_PARADA,
   ETAPAS_CONSOLIDADAS,
@@ -12,7 +13,9 @@ import {
   SUBSTITUTOS,
   etapaDef,
   nomePessoa,
+  podemCancelarDemanda,
   tipoDemanda,
+  type CampoDef,
   type ContextoRegra,
   type EtapaDef,
   type FaseId,
@@ -146,10 +149,15 @@ export const etapaEditavel = (e: EtapaInstancia) => e.status === 'em_preenchimen
 export const principais = (d: Demanda) => d.etapas.filter((e) => !e.regularizacao)
 export const deRegularizacao = (d: Demanda) => d.etapas.filter((e) => e.regularizacao)
 
-/** Etapa onde a demanda está agora (a primeira não finalizada e já liberada ou bloqueada). */
+/** Primeira etapa não finalizada da trilha (mesmo em demanda cancelada: é onde ela parou). */
+export const primeiraAberta = (d: Demanda): EtapaInstancia | undefined => d.etapas.find((e) => !etapaFinalizada(e))
+
+/** Etapa onde a demanda está agora. Demanda cancelada não tem etapa atual. */
 export function etapaAtual(d: Demanda): EtapaInstancia | undefined {
-  return d.etapas.find((e) => !etapaFinalizada(e))
+  return d.cancelamento ? undefined : primeiraAberta(d)
 }
+
+export const estaCancelada = (d: Demanda) => !!d.cancelamento
 
 /** Códigos exigidos (e presentes na trilha) que ainda não estão aprovados. */
 export function requisitosPendentes(d: Demanda, e: EtapaInstancia): string[] {
@@ -167,6 +175,7 @@ export function statusVisual(d: Demanda, e: EtapaInstancia): StatusEtapa {
 }
 
 export function statusDemanda(d: Demanda): StatusDemanda {
+  if (d.cancelamento) return 'cancelada'
   const atual = etapaAtual(d)
   if (!atual) return 'concluida'
   if (atual.regularizacao) return 'regularizacao_pendente'
@@ -176,7 +185,7 @@ export function statusDemanda(d: Demanda): StatusDemanda {
 }
 
 export function faseDemanda(d: Demanda): FaseId {
-  const atual = etapaAtual(d) ?? principais(d).at(-1)!
+  const atual = primeiraAberta(d) ?? principais(d).at(-1)!
   return regraDef(atual).faseKanban
 }
 
@@ -194,10 +203,48 @@ export const diasParada = (d: Demanda, agora = Date.now()) => {
   return atual ? diasDesde(atual.atualizadaEm ?? atual.iniciadaEm, agora) : 0
 }
 
-export const estaParada = (d: Demanda, agora = Date.now()) =>
-  statusDemanda(d) !== 'concluida' && diasParada(d, agora) > DIAS_PARADA
+/** Demanda que ainda está em curso (nem concluída nem cancelada). */
+export const estaAtiva = (d: Demanda) => !['concluida', 'cancelada'].includes(statusDemanda(d))
+
+export const estaParada = (d: Demanda, agora = Date.now()) => estaAtiva(d) && diasParada(d, agora) > DIAS_PARADA
 
 export const prazoRegularizacao = (d: Demanda): string | undefined => deRegularizacao(d).find((e) => e.prazo)?.prazo
+
+export interface SituacaoPrazo {
+  estado: 'no_prazo' | 'vencendo' | 'vencido'
+  /** Dias até o prazo (positivo) ou desde o vencimento (negativo). */
+  dias: number
+  texto: string
+}
+
+/** Situação de um prazo: no prazo, vencendo (até DIAS_ALERTA_PRAZO) ou vencido. */
+export function situacaoPrazo(prazo: string, agora = Date.now()): SituacaoPrazo {
+  // Compara dias de calendário: o prazo vale até o fim do dia indicado.
+  const dia = (t: number | string) => { const x = new Date(t); x.setHours(0, 0, 0, 0); return x.getTime() }
+  const dias = Math.round((dia(prazo) - dia(agora)) / DIA_MS)
+  if (dias < 0) return { estado: 'vencido', dias, texto: `Vencido há ${-dias} ${dias === -1 ? 'dia' : 'dias'}` }
+  if (dias <= DIAS_ALERTA_PRAZO) return { estado: 'vencendo', dias, texto: dias === 0 ? 'Vence hoje' : `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}` }
+  return { estado: 'no_prazo', dias, texto: `Faltam ${dias} dias` }
+}
+
+/** Situação do prazo de regularização de uma demanda, se houver regularização pendente. */
+export function situacaoRegularizacao(d: Demanda, agora = Date.now()): SituacaoPrazo | undefined {
+  const prazo = prazoRegularizacao(d)
+  return prazo && statusDemanda(d) === 'regularizacao_pendente' ? situacaoPrazo(prazo, agora) : undefined
+}
+
+// ---------------------------------------------------------------------------
+// Preenchimento mínimo
+// ---------------------------------------------------------------------------
+
+/** Campos que o executor preenche (exclui campos de controle do sistema e sim/não). */
+export const camposDoRegistro = (e: EtapaInstancia): CampoDef[] =>
+  defsDaEtapa(e).flatMap((x) => x.campos).filter((c) => !c.doSistema && c.tipo !== 'simnao')
+
+/** Campos do registro que estão vazios. A tabela da PDSS-19 conta como preenchida se tiver linhas. */
+export function camposVazios(d: Demanda, e: EtapaInstancia, valores: Record<string, string> = e.valores): CampoDef[] {
+  return camposDoRegistro(e).filter((c) => (c.tipo === 'tabela' ? d.rastreabilidade.length === 0 : !(valores[c.id] ?? '').trim()))
+}
 
 
 // ---------------------------------------------------------------------------
@@ -205,18 +252,24 @@ export const prazoRegularizacao = (d: Demanda): string | undefined => deRegulari
 // ---------------------------------------------------------------------------
 
 export function podePreencher(d: Demanda, e: EtapaInstancia, usuario: PessoaId) {
-  return etapaEditavel(e) && requisitosPendentes(d, e).length === 0 && executoresPermitidos(d, e).includes(usuario)
+  return !d.cancelamento && etapaEditavel(e) && requisitosPendentes(d, e).length === 0 && executoresPermitidos(d, e).includes(usuario)
 }
 
 export function podeDecidir(d: Demanda, e: EtapaInstancia, usuario: PessoaId) {
-  return e.status === 'aguardando_aprovacao' && resolverAprovador(d, e).aprovador === usuario
+  return !d.cancelamento && e.status === 'aguardando_aprovacao' && resolverAprovador(d, e).aprovador === usuario
 }
 
 export function podeMarcarNA(d: Demanda, e: EtapaInstancia, usuario: PessoaId) {
   return (
+    !d.cancelamento &&
     (etapaEditavel(e) || e.status === 'aguardando_aprovacao') &&
     resolverAprovador(d, e).aprovador === usuario
   )
+}
+
+/** Quem pode cancelar a demanda agora (vazio se já concluída ou cancelada). */
+export function quemPodeCancelar(d: Demanda): PessoaId[] {
+  return estaAtiva(d) ? podemCancelarDemanda(contexto(d)) : []
 }
 
 // ---------------------------------------------------------------------------
@@ -395,7 +448,7 @@ export function salvarRascunho(orig: Demanda, etapaId: string, valores: Record<s
 export function assumirEtapa(orig: Demanda, etapaId: string, por: PessoaId, agora: string): Demanda {
   const d = clonar(orig)
   const e = obter(d, etapaId)
-  if (!etapaEditavel(e) || !executoresPermitidos(d, e).includes(por)) falhar(`${nomePessoa(por)} não pode assumir esta etapa.`)
+  if (d.cancelamento || !etapaEditavel(e) || !executoresPermitidos(d, e).includes(por)) falhar(`${nomePessoa(por)} não pode assumir esta etapa.`)
   const anterior = e.responsavel
   e.responsavel = por
   evento(d, por, agora, 'Etapa assumida', e, `Responsável alterado de ${nomePessoa(anterior)} para ${nomePessoa(por)}.`)
@@ -407,6 +460,7 @@ export function enviarParaAprovacao(orig: Demanda, etapaId: string, valores: Rec
   const e = obter(d, etapaId)
   if (!podePreencher(d, e, por)) falhar(`${nomePessoa(por)} não pode preencher esta etapa.`)
   e.valores = { ...e.valores, ...valores }
+  if (camposVazios(d, e).length === camposDoRegistro(e).length) falhar('Preencha ao menos um campo do registro antes de enviar para aprovação.')
   e.executor = por
   e.responsavel = por
   e.versao += 1
@@ -503,6 +557,15 @@ export function salvarRastreabilidade(orig: Demanda, linhas: LinhaRastreabilidad
 export function registrarVinculo(orig: Demanda, idVinculada: string, por: PessoaId, agora: string): Demanda {
   const d = clonar(orig)
   evento(d, por, agora, 'Demanda vinculada aberta', undefined, `Correção ${idVinculada} aberta automaticamente.`)
+  return d
+}
+
+export function cancelarDemanda(orig: Demanda, por: PessoaId, agora: string, justificativa: string): Demanda {
+  const d = clonar(orig)
+  if (!quemPodeCancelar(d).includes(por)) falhar(`${nomePessoa(por)} não pode cancelar esta demanda.`)
+  if (!justificativa.trim()) falhar('Informe a justificativa do cancelamento.')
+  d.cancelamento = { por, em: agora, justificativa: justificativa.trim() }
+  evento(d, por, agora, 'Demanda cancelada', primeiraAberta(d), justificativa.trim())
   return d
 }
 

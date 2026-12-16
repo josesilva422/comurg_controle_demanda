@@ -17,6 +17,7 @@ export const STATUS_DEMANDA: Record<StatusDemanda, { rotulo: string; badge: stri
   devolvida: { rotulo: 'Devolvida', badge: 'bg-red-50 text-red-800 border-red-300' },
   regularizacao_pendente: { rotulo: 'Regularização pendente', badge: 'bg-orange-50 text-orange-800 border-laranja' },
   concluida: { rotulo: 'Concluída', badge: 'bg-verde-10 text-verde-escuro border-verde/50' },
+  cancelada: { rotulo: 'Cancelada', badge: 'bg-slate-100 text-slate-600 border-slate-400 line-through decoration-slate-400' },
 }
 
 export const dataHora = (iso?: string) =>

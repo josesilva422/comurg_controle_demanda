@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { PESSOAS, type PessoaId } from '../config/pdss'
-import { repository, VERSAO_ESQUEMA } from '../data/repository'
+import { gerarBackup, lerBackup, repository, VERSAO_ESQUEMA, type Backup } from '../data/repository'
 import { gerarDadosDemo } from '../data/seed'
 import type { Anexo, Demanda, EstadoPersistido, LinhaRastreabilidade, NovaDemandaInput } from '../data/types'
 import * as fluxo from '../lib/fluxo'
@@ -27,6 +27,9 @@ interface Estado extends EstadoPersistido {
   naoAplicavel: (demandaId: string, etapaId: string, justificativa: string) => boolean
   anexar: (demandaId: string, anexo: Omit<Anexo, 'id' | 'por' | 'em'>) => boolean
   salvarRastreabilidade: (demandaId: string, linhas: LinhaRastreabilidade[]) => boolean
+  cancelar: (demandaId: string, justificativa: string) => boolean
+  exportar: () => Backup
+  importar: (texto: string) => boolean
 }
 
 const inicial = (): EstadoPersistido => {
@@ -140,6 +143,27 @@ export const useStore = create<Estado>((set, get) => {
 
     anexar: (did, anexo) =>
       executar(did, (d) => fluxo.adicionarAnexo(d, { ...anexo, por: get().usuarioAtual, em: agora() }), 'Anexo incluído (simulado).'),
+
+    cancelar: (did, justificativa) =>
+      executar(did, (d) => fluxo.cancelarDemanda(d, get().usuarioAtual, agora(), justificativa), 'Demanda cancelada.'),
+
+    exportar: () => {
+      const { versaoEsquema, sequencia, demandas, usuarioAtual } = get()
+      return gerarBackup({ versaoEsquema, sequencia, demandas, usuarioAtual })
+    },
+
+    importar: (texto) => {
+      try {
+        const estado = lerBackup(texto)
+        if (!PESSOAS.some((p) => p.id === estado.usuarioAtual)) estado.usuarioAtual = 'vitor'
+        persistir(estado)
+        get().avisar('sucesso', `Dados importados: ${estado.demandas.length} demanda(s).`)
+        return true
+      } catch (e) {
+        get().avisar('erro', e instanceof Error ? e.message : String(e))
+        return false
+      }
+    },
 
     salvarRastreabilidade: (did, linhas) =>
       executar(did, (d) => fluxo.salvarRastreabilidade(d, linhas, get().usuarioAtual, agora()), 'Matriz de rastreabilidade salva.'),
