@@ -1,0 +1,63 @@
+# Changelog
+
+Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões no estilo [SemVer](https://semver.org/lang/pt-BR/). Os números de decisão citados estão no [DECISOES.md](DECISOES.md).
+
+## [0.5.0] — 2026-12-16
+
+### Adicionado
+- `CLAUDE.md` com as regras do projeto para quem desenvolve com o Claude Code.
+- `CHANGELOG.md` (este arquivo).
+- Documentação técnica em [docs/DOCUMENTACAO_TECNICA.md](docs/DOCUMENTACAO_TECNICA.md).
+
+## [0.4.0] — 2026-12-14
+
+### Adicionado
+- Repositório no GitHub ([josesilva422/comurg_controle_demanda](https://github.com/josesilva422/comurg_controle_demanda)).
+- Publicação automática no GitHub Pages por GitHub Actions a cada push na `main`, com o teste de fluxo antes de publicar.
+- Página `404.html` igual ao app, para links diretos às telas funcionarem no Pages.
+
+### Corrigido
+- Site em branco no GitHub Pages: o Pages servia o código-fonte cru. Agora publica a versão compilada, com rotas, logotipo, ícone, fontes e link de impressão funcionando no subendereço `/comurg_controle_demanda/`.
+
+### Alterado
+- Fontes DM Sans movidas de `public/fonts` para `src/assets/fonts`, para entrarem no build.
+
+## [0.3.0] — 2026-12-14
+
+### Adicionado
+- **Trilha editável** na prévia da Nova demanda: incluir qualquer etapa, retirar e reordenar. Etapas 10 e 11 não podem sair, a 11 precisa vir antes da 13, sem etapas repetidas. A demanda ganha o selo "Trilha personalizada" e a auditoria registra o que mudou (decisão 42).
+- Nome da etapa ao passar o mouse sobre os códigos das trilhas (Nova demanda e Processo).
+
+### Alterado
+- "Maria – Diretoria Operacional" substituída por um **Solicitante genérico** (área demandante) (decisão 40).
+- Formato dos dados salvos na versão 2: dados de versões anteriores no navegador são trocados pelos de demonstração.
+
+### Removido
+- **Origem interna/terceiro**: passo do cadastro, filtro e coluna da lista e o rótulo "Evidência entregue pelo fornecedor" (decisão 41).
+
+## [0.2.0] — 2026-12-11
+
+### Alterado
+- Conferência com o **Kit PDSS v0.1** (PDSS-00 a PDSS-20): textos de Execução e Aprovação com a redação exata dos documentos, nomes e descrições das fases do PDSS-00, cabeçalho "COMURG / ENGENHARIA DE SOFTWARE / PROPOSTA" e rótulos do modelo na tela e na impressão (decisões 32 a 39).
+- Regra do PDSS-00: quando Vitor desenvolve, Rodrigo também aprova a revisão (07) e a publicação (13), além da 06 e da 11 (decisão 33).
+- PDSS-17 mostra a aprovação como no documento; a regra provisória do MVP aparece com o selo "Regra do MVP".
+- PDSS-18: o campo "Exige correção de software?" fica marcado como "Campo do sistema" e não sai na impressão.
+
+### Removido
+- José (DPO) e a consulta ao DPO nas etapas 03, 10 e 18 (decisão 25).
+
+## [0.1.0] — 2026-12-11
+
+### Adicionado
+- Primeira versão do MVP: Vite + React + TypeScript + Tailwind, com identidade visual oficial da COMURG.
+- Configuração do processo em `src/config/pdss.ts`: 20 etapas, papéis, substitutos e 7 tipos de demanda com suas trilhas.
+- Motor de fluxo: segregação de funções, bloqueio da 13 sem a 11 aprovada, etapas 10 e 11 não dispensáveis, registro consolidado (risco baixo), regularização de emergência (5 dias úteis, proposta), incidente que abre correção vinculada e trilha de auditoria só de acréscimo.
+- Telas: Painel, Minhas pendências, Demandas (tabela e quadro), Detalhe da demanda, Formulário da etapa, Impressão, Nova demanda, Processo (PDSS-00) e Matriz RACI.
+- Seletor "Visualizar como" para simular cada pessoa.
+- 8 demandas de demonstração e botão "Restaurar dados de demonstração".
+- Teste de fumaça do motor (`npm run teste:fluxo`).
+- `README.md` e `DECISOES.md`.
+
+[0.5.0]: https://github.com/josesilva422/comurg_controle_demanda/compare/cb0665d...main
+[0.4.0]: https://github.com/josesilva422/comurg_controle_demanda/commit/cb0665d
+[0.3.0]: https://github.com/josesilva422/comurg_controle_demanda/commit/3207847

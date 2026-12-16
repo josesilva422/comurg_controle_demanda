@@ -54,6 +54,13 @@ Abra `http://localhost:5173`. Outros comandos:
 - **Notificações**: a pendência aparece em "Minhas pendências"; não há e-mail.
 - Todas as demandas, sistemas e textos são **fictícios**.
 
+## Documentação
+
+- [docs/DOCUMENTACAO_TECNICA.md](docs/DOCUMENTACAO_TECNICA.md): arquitetura, modelo de dados, motor do fluxo, testes e publicação.
+- [CHANGELOG.md](CHANGELOG.md): histórico de versões.
+- [DECISOES.md](DECISOES.md): decisões tomadas e divergências em relação ao Kit PDSS.
+- [CLAUDE.md](CLAUDE.md): regras do projeto para quem desenvolve com o Claude Code.
+
 ## Estrutura
 
 ```
