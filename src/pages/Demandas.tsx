@@ -1,15 +1,16 @@
 import { KanbanSquare, Plus, Search, Table2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { DIAS_PARADA, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, tipoDemanda, type PessoaId } from '../config/pdss'
+import { DIAS_PARADA, nomePessoa, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, tipoDemanda, type PessoaId } from '../config/pdss'
 import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, TagRisco, Vazio } from '../components/comuns'
 import type { Demanda, StatusDemanda } from '../data/types'
-import { diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
+import { demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
 import { STATUS_DEMANDA, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
 export default function Demandas() {
   const demandas = useStore((s) => s.demandas)
+  const usuario = useStore((s) => s.usuarioAtual)
   const [params, setParams] = useSearchParams()
   const [busca, setBusca] = useState('')
   const vista = params.get('vista') === 'kanban' ? 'kanban' : 'tabela'
@@ -20,6 +21,7 @@ export default function Demandas() {
     risco: params.get('risco') ?? '',
     resp: params.get('resp') ?? '',
     parada: params.get('parada') === '1',
+    minhas: params.get('minhas') === '1',
   }
   const setF = (k: string, v: string) => {
     const p = new URLSearchParams(params)
@@ -38,9 +40,10 @@ export default function Demandas() {
       if (f.risco && d.risco !== f.risco) return false
       if (f.resp && responsavelAtual(d) !== f.resp) return false
       if (f.parada && !estaParada(d)) return false
+      if (f.minhas && !demandaEnvolve(d, usuario)) return false
       return true
     })
-  }, [demandas, busca, f.tipo, f.fase, f.status, f.risco, f.resp, f.parada])
+  }, [demandas, busca, f.tipo, f.fase, f.status, f.risco, f.resp, f.parada, f.minhas, usuario])
 
   const temFiltro = Object.values(f).some(Boolean) || busca
 
@@ -74,6 +77,7 @@ export default function Demandas() {
           <button className="btn-secundario sm:col-span-2 lg:col-span-1" onClick={() => { setBusca(''); setParams(vista === 'kanban' ? { vista } : {}, { replace: true }) }}>Limpar filtros</button>
         )}
         {f.parada && <div className="self-center text-xs font-semibold text-laranja">Somente paradas há mais de {DIAS_PARADA} dias</div>}
+        {f.minhas && <div className="self-center text-xs font-semibold text-verde-escuro">Somente demandas de {nomePessoa(usuario)}</div>}
       </div>
 
       {vista === 'tabela' ? <Tabela demandas={filtradas} /> : <Kanban demandas={filtradas} />}

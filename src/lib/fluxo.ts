@@ -267,6 +267,17 @@ export function podeMarcarNA(d: Demanda, e: EtapaInstancia, usuario: PessoaId) {
   )
 }
 
+/**
+ * A pessoa está envolvida na demanda? Sim se registrou a demanda, já fez alguma ação
+ * (auditoria), está com a pendência agora ou pode executar ou aprovar a etapa atual.
+ */
+export function demandaEnvolve(d: Demanda, p: PessoaId): boolean {
+  if (d.criadaPor === p || responsavelAtual(d) === p) return true
+  if (d.auditoria.some((ev) => ev.por === p)) return true
+  const e = etapaAtual(d)
+  return !!e && e.status !== 'nao_iniciada' && (executoresPermitidos(d, e).includes(p) || resolverAprovador(d, e).aprovador === p)
+}
+
 /** Quem pode cancelar a demanda agora (vazio se já concluída ou cancelada). */
 export function quemPodeCancelar(d: Demanda): PessoaId[] {
   return estaAtiva(d) ? podemCancelarDemanda(contexto(d)) : []

@@ -104,6 +104,9 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
     Descartada: permitir a Vitor cancelar (é executor em várias etapas e já concentra aprovações); reabrir demanda cancelada (fora do escopo do MVP).
 46. **Exportar e importar dados.** Como os dados ficam no navegador, a barra lateral ganhou "Exportar dados" (arquivo JSON) e "Importar dados" (substitui os atuais, com confirmação e validação do arquivo). Serve para levar cenários entre computadores e guardar o estado antes de apresentações.
 
+47. **Painel por perfil.** Rafael, Regilson e Vitor (gestão e liderança, `PERFIS_VISAO_GERAL`) abrem o Painel na visão geral; os demais abrem em "Minhas demandas": as que a pessoa registrou, em que já agiu (auditoria), em que está com a pendência ou cuja etapa atual pode executar ou aprovar. Um seletor troca para "Todas", e os cartões levam à lista de Demandas com o mesmo filtro (`?minhas=1`). É só visualização: no MVP qualquer pessoa troca de perfil, e restringir acesso de verdade depende de login (Supabase).
+    Descartada: filtrar a lista de Demandas e o detalhe por perfil — sem login seria só aparência de restrição, e atrapalharia a demonstração.
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

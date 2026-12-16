@@ -164,6 +164,20 @@ console.log(`✓ Envio com todos os campos vazios recusado (${vaziasTestadas} et
   console.log('✓ Situação de prazo')
 }
 
+// Painel por perfil: quem está envolvido em cada demanda.
+{
+  const demo = seed.gerarDadosDemo()
+  const de = (id) => demo.demandas.find((d) => d.id === id)
+  const dns = de('DEM-2026-0008') // infraestrutura: Vitor registrou, Rodrigo enviou a 20, aguarda TI Comurg
+  ok(f.demandaEnvolve(dns, 'ti'), 'TI Comurg deveria ver a demanda de DNS que aguarda sua aprovação')
+  ok(f.demandaEnvolve(dns, 'rodrigo'), 'Rodrigo deveria ver a demanda de DNS que ele preencheu')
+  ok(!f.demandaEnvolve(dns, 'natanael'), 'Natanael não deveria ver a demanda de DNS')
+  const minhasTi = demo.demandas.filter((d) => f.demandaEnvolve(d, 'ti')).length
+  ok(minhasTi > 0 && minhasTi < demo.demandas.length, `filtro da TI Comurg deveria reduzir a lista (veio ${minhasTi})`)
+  ok(cfg.PERFIS_VISAO_GERAL.includes('vitor') && !cfg.PERFIS_VISAO_GERAL.includes('yuri'), 'perfis de visão geral inesperados')
+  console.log(`✓ Painel por perfil (TI Comurg vê ${minhasTi} de ${demo.demandas.length})`)
+}
+
 // Exportar / importar dados.
 {
   const demo = seed.gerarDadosDemo()

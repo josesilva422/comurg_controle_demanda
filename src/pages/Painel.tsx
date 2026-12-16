@@ -1,15 +1,25 @@
 import { AlarmClock, CheckCircle2, Hourglass, PlayCircle, Siren, Undo2 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { DIAS_PARADA, FASES, nomePessoa, type PessoaId } from '../config/pdss'
+import { DIAS_PARADA, FASES, PERFIS_VISAO_GERAL, nomePessoa, type PessoaId } from '../config/pdss'
 import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, Vazio } from '../components/comuns'
-import { diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, prazoRegularizacao, responsavelAtual, rotuloEtapa, situacaoRegularizacao, statusDemanda } from '../lib/fluxo'
+import { demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, prazoRegularizacao, responsavelAtual, rotuloEtapa, situacaoRegularizacao, statusDemanda } from '../lib/fluxo'
 import { pendenciasPorPessoa } from '../lib/pendencias'
 import { data, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
 export default function Painel() {
-  const demandas = useStore((s) => s.demandas)
+  const usuario = useStore((s) => s.usuarioAtual)
+  // A visão volta ao padrão do perfil sempre que se troca de pessoa.
+  return <PainelPorPerfil key={usuario} usuario={usuario} />
+}
+
+function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
+  const todas = useStore((s) => s.demandas)
+  const [visao, setVisao] = useState<'minhas' | 'todas'>(PERFIS_VISAO_GERAL.includes(usuario) ? 'todas' : 'minhas')
+  const minhas = useMemo(() => todas.filter((d) => demandaEnvolve(d, usuario)), [todas, usuario])
+  const demandas = visao === 'minhas' ? minhas : todas
+  const sufixo = visao === 'minhas' ? '&minhas=1' : ''
 
   const n = useMemo(() => {
     const agora = new Date()
@@ -42,17 +52,35 @@ export default function Painel() {
   const maxPessoa = Math.max(1, ...n.porPessoa.map((x) => x.total))
 
   const cartoes = [
-    { rotulo: 'Em andamento', valor: n.andamento, icone: PlayCircle, cor: 'text-azul', to: '/demandas' },
-    { rotulo: 'Aguardando aprovação', valor: n.aguardando, icone: Hourglass, cor: 'text-amber-600', to: '/demandas?status=aguardando_aprovacao' },
-    { rotulo: 'Devolvidas', valor: n.devolvidas, icone: Undo2, cor: 'text-red-700', to: '/demandas?status=devolvida' },
-    { rotulo: `Paradas há mais de ${DIAS_PARADA} dias`, valor: n.paradas, icone: AlarmClock, cor: 'text-laranja', to: '/demandas?parada=1' },
-    { rotulo: 'Concluídas no mês', valor: n.concluidasMes, icone: CheckCircle2, cor: 'text-verde', to: '/demandas?status=concluida' },
-    { rotulo: 'Emergências com regularização pendente', valor: n.emergencias, icone: Siren, cor: 'text-red-700', to: '/demandas?status=regularizacao_pendente', alerta: n.emergenciasVencidas ? `${n.emergenciasVencidas} com prazo vencido` : undefined },
+    { rotulo: 'Em andamento', valor: n.andamento, icone: PlayCircle, cor: 'text-azul', to: `/demandas?${sufixo.slice(1)}` },
+    { rotulo: 'Aguardando aprovação', valor: n.aguardando, icone: Hourglass, cor: 'text-amber-600', to: `/demandas?status=aguardando_aprovacao${sufixo}` },
+    { rotulo: 'Devolvidas', valor: n.devolvidas, icone: Undo2, cor: 'text-red-700', to: `/demandas?status=devolvida${sufixo}` },
+    { rotulo: `Paradas há mais de ${DIAS_PARADA} dias`, valor: n.paradas, icone: AlarmClock, cor: 'text-laranja', to: `/demandas?parada=1${sufixo}` },
+    { rotulo: 'Concluídas no mês', valor: n.concluidasMes, icone: CheckCircle2, cor: 'text-verde', to: `/demandas?status=concluida${sufixo}` },
+    { rotulo: 'Emergências com regularização pendente', valor: n.emergencias, icone: Siren, cor: 'text-red-700', to: `/demandas?status=regularizacao_pendente${sufixo}`, alerta: n.emergenciasVencidas ? `${n.emergenciasVencidas} com prazo vencido` : undefined },
   ]
 
   return (
     <div>
-      <CabecalhoPagina titulo="Painel" subtitulo="Onde cada demanda está e o que está parado com quem." />
+      <CabecalhoPagina
+        titulo="Painel"
+        subtitulo={
+          visao === 'minhas'
+            ? <>Demandas em que <strong>{nomePessoa(usuario)}</strong> atua: registrou, já agiu, está com a pendência ou pode executar ou aprovar a etapa atual.</>
+            : 'Onde cada demanda está e o que está parado com quem.'
+        }
+        acoes={
+          <div className="flex rounded-md border border-slate-300 bg-white p-0.5" role="group" aria-label="Visão do painel">
+            <button onClick={() => setVisao('minhas')} aria-pressed={visao === 'minhas'} className={`btn px-3 py-1.5 ${visao === 'minhas' ? 'bg-verde-10 text-verde-escuro' : 'text-slate-600'}`}>
+              Minhas demandas <span className="text-xs opacity-70">{minhas.length}</span>
+            </button>
+            <button onClick={() => setVisao('todas')} aria-pressed={visao === 'todas'} className={`btn px-3 py-1.5 ${visao === 'todas' ? 'bg-verde-10 text-verde-escuro' : 'text-slate-600'}`}>
+              Todas <span className="text-xs opacity-70">{todas.length}</span>
+            </button>
+          </div>
+        }
+      />
+      {visao === 'minhas' && minhas.length === 0 && <div className="mb-4"><Vazio>{nomePessoa(usuario)} ainda não atua em nenhuma demanda. Use “Todas” para ver o conjunto.</Vazio></div>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {cartoes.map((c) => (

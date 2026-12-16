@@ -100,6 +100,7 @@ src/
 | `CAMPOS_PREENCHIDOS_NO_REGISTRO` | Campos de etapa preenchidos com dados do cadastro |
 | `PRAZO_REGULARIZACAO_DIAS_UTEIS`, `DIAS_PARADA`, `DIAS_ALERTA_PRAZO` | Prazos (5 dias úteis; parada após 5 dias; "vencendo" a 1 dia do fim) |
 | `podemCancelarDemanda()` | Quem pode cancelar uma demanda (proposta: o patrocinador) |
+| `PERFIS_VISAO_GERAL` | Perfis que abrem o Painel na visão geral (Rafael, Regilson, Vitor) |
 | `RISCOS`, `SELO_TEXTO`, `AVISO_SEGREDOS`, `VERSAO_PDSS` | Listas e textos fixos |
 
 ### `EtapaDef` — definição de uma etapa
@@ -242,6 +243,7 @@ Ao aprovar ou dispensar, `liberarProxima` abre a próxima etapa da trilha. Quand
 | Envio exige ao menos um campo preenchido; a tela pede confirmação se houver campos vazios e mostra ao aprovador quais ficaram vazios | `camposDoRegistro`, `camposVazios`, `enviarParaAprovacao` |
 | Cancelamento com justificativa pelo patrocinador; depois disso nada mais é preenchido ou decidido | `quemPodeCancelar`, `cancelarDemanda`, `podePreencher`/`podeDecidir` |
 | Prazo no prazo / vencendo / vencido (dias de calendário) | `situacaoPrazo`, `situacaoRegularizacao` |
+| Painel por perfil: "Minhas demandas" = registrou, já agiu, está com a pendência ou pode executar/aprovar a etapa atual | `demandaEnvolve` |
 | Auditoria só de acréscimo em toda ação | `evento` (interno) |
 
 ### Ações (todas puras)
@@ -258,9 +260,9 @@ Cada ação recebe a demanda, **clona** (`structuredClone`), aplica a regra, reg
 
 | Rota | Tela | Arquivo |
 |---|---|---|
-| `/` | Painel (indicadores, demandas por fase, pendências por pessoa, paradas) | `pages/Painel.tsx` |
+| `/` | Painel (indicadores, demandas por fase, pendências por pessoa, paradas), com visão "Minhas demandas" ou "Todas" conforme o perfil | `pages/Painel.tsx` |
 | `/pendencias` | Minhas pendências (preencher / aprovar) | `pages/Pendencias.tsx` |
-| `/demandas` | Lista com filtros na URL; tabela ou quadro (`?vista=kanban`) | `pages/Demandas.tsx` |
+| `/demandas` | Lista com filtros na URL (`?minhas=1` = só as do perfil atual); tabela ou quadro (`?vista=kanban`) | `pages/Demandas.tsx` |
 | `/demandas/:id` | Detalhe: cabeçalho, linha do tempo, abas Etapas/Rastreabilidade/Anexos/Auditoria | `pages/DemandaDetalhe.tsx` |
 | `/demandas/:id/etapas/:etapaId` | Formulário da etapa e área de decisão | `pages/EtapaFormulario.tsx` |
 | `/demandas/:id/etapas/:etapaId/imprimir` | Versão de impressão (sem menu), layout do documento PDSS | `pages/EtapaImpressao.tsx` |
@@ -309,6 +311,7 @@ A classe `Roteiro` cria cada demanda e executa as ações do próprio motor com 
 - cancelamento: só o patrocinador, com justificativa, e nada mais é feito depois;
 - situação de prazo (no prazo, vencendo, vencido);
 - exportar e importar: ida e volta igual, e arquivos inválidos recusados;
+- painel por perfil: quem está envolvido em cada demanda;
 - dados de demonstração cobrem os estados esperados.
 
 Não há testes de interface automatizados; as telas são conferidas manualmente.

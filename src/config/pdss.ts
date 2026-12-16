@@ -403,6 +403,13 @@ export const ETAPAS: EtapaDef[] = [
  */
 export const podemCancelarDemanda = (ctx: ContextoRegra): PessoaId[] => [patrocinador(ctx)]
 
+/**
+ * Perfis que abrem o Painel na visão geral (todas as demandas). Os demais abrem em
+ * "Minhas demandas" e podem trocar para "Todas". É só visualização: no MVP qualquer
+ * pessoa pode trocar de perfil; restrição de acesso de verdade depende de login.
+ */
+export const PERFIS_VISAO_GERAL: PessoaId[] = ['rafael', 'regilson', 'vitor']
+
 /** Prazo é destacado como "vencendo" quando faltam até N dias. */
 export const DIAS_ALERTA_PRAZO = 1
 

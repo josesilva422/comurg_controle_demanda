@@ -9,7 +9,8 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 - **Exportar e importar dados** na barra lateral, para levar o cenário de um navegador para outro (decisão 46).
 - Aviso de **campos vazios** ao enviar uma etapa, com a lista do que ficou em branco; o aprovador vê o mesmo aviso (decisão 43).
 - Situação do prazo de regularização: "Faltam N dias", "Vence hoje/amanhã" ou "Vencido há N dias" no detalhe, na etapa, nas pendências e no painel (decisão 44).
-- Testes de envio vazio, cancelamento, prazo e exportar/importar no `npm run teste:fluxo`.
+- **Painel por perfil**: Rafael, Regilson e Vitor abrem na visão geral; os demais em "Minhas demandas", com opção "Todas". A lista de Demandas ganhou o filtro correspondente (decisão 47).
+- Testes de envio vazio, cancelamento, prazo, exportar/importar e painel por perfil no `npm run teste:fluxo`.
 
 ### Corrigido
 - Prazo de regularização vencido aparecia como "(vencendo)".
