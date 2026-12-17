@@ -212,11 +212,15 @@ console.log(`✓ Envio com todos os campos vazios recusado (${vaziasTestadas} et
   deveFalhar(() => f.criarModelo({ nome: 'melhoria NO site', descricao: '', base: 'evolucao', trilha }, 'vitor', quando, [m]), 'modelo com nome repetido')
   deveFalhar(() => f.criarModelo({ nome: 'Sem segurança', descricao: '', base: 'evolucao', trilha: trilha.filter((c) => c !== '10') }, 'vitor', quando), 'modelo sem a etapa 10 obrigatória')
   deveFalhar(() => f.criarModelo({ nome: '   ', descricao: '', base: 'evolucao', trilha }, 'vitor', quando), 'modelo sem nome')
+  const cadastro = { titulo: 'Atualizar páginas', sistema: 'Site', areaSolicitante: 'Comunicação', solicitanteNome: '', descricao: 'Páginas desatualizadas.', natureza: 'negocio', risco: 'medio', consolidado: true, dadosPessoais: false }
+  const mc = f.criarModelo({ nome: 'Atualização do site', descricao: '', base: 'evolucao', trilha, dados: cadastro }, 'vitor', quando)
+  ok(mc.dados?.titulo === 'Atualizar páginas' && mc.dados.consolidado === false, 'modelo deveria guardar o cadastro (e só consolidar com risco baixo)')
+  deveFalhar(() => f.criarModelo({ nome: 'Sem título', descricao: '', base: 'evolucao', trilha, dados: { ...cadastro, titulo: ' ' } }, 'vitor', quando), 'modelo com cadastro sem título')
   const { d } = percorrer('evolucao', { trilhaPersonalizada: trilha, tipoPersonalizado: { nome: 'Inclusão de função', descricao: '', recorrente: false } })
   ok(f.nomeTipoDemanda(d) === 'Inclusão de função', 'nome do tipo pontual não aparece')
   ok(d.auditoria[0].comentario.includes('tipo pontual'), 'auditoria não registra o tipo pontual')
   const demo = seed.gerarDadosDemo()
-  ok(demo.modelos?.length === 1, 'demonstração deveria trazer um modelo recorrente')
+  ok(demo.modelos?.length === 1 && demo.modelos[0].dados?.sistema === 'Site institucional', 'demonstração deveria trazer um modelo recorrente com cadastro')
   ok(repo.lerBackup(JSON.stringify(repo.gerarBackup(demo))).modelos.length === 1, 'backup não leva os modelos')
   console.log('✓ Tipos personalizados (recorrente e pontual)')
 }

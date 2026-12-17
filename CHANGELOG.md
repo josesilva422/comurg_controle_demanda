@@ -9,7 +9,7 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 - **Alerta ao responsável** (proposta): Rafael, Regilson e Vitor podem cobrar quem está com uma demanda parada há mais de 5 dias ou com prazo vencendo/vencido. O alerta aparece em "Minhas pendências" do destinatário até ser marcado como lido e fica na auditoria (decisão 48).
 
 - **Ver fluxo** em cada tipo de demanda: janela com as etapas na ordem, fase, execução e aprovação.
-- **Criar novo tipo de demanda** (proposta): nome e fluxo próprios a partir de um tipo do PDSS, como **recorrente** (modelo salvo para as próximas demandas; só a gestão) ou **pontual** (só esta demanda). Modelos aparecem também na tela Processo e vão no exportar/importar (decisão 49).
+- **Criar demanda com tipo próprio** (proposta): janela com o cadastro completo — dados da demanda, nome do tipo, fluxo (a partir de um tipo do PDSS) e risco. **Recorrente** salva tudo como modelo (só a gestão) e, nas próximas vezes, o card do modelo abre o cadastro já preenchido; **pontual** vale só para esta solicitação. Modelos aparecem também na tela Processo e vão no exportar/importar (decisões 49 e 50).
 
 ### Alterado
 - Exemplos dos campos da Nova demanda e do cancelamento passam a ser de demandas de tecnologia (melhoria no site, alteração de tela, inclusão de função, correção de erro).

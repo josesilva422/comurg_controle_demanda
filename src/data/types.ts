@@ -9,7 +9,20 @@ export interface TipoPersonalizado {
   modeloId?: string
 }
 
-/** Modelo recorrente de tipo de demanda: nome e fluxo próprios, salvos para reutilizar. */
+/** Dados de cadastro guardados num modelo recorrente (a demanda que se repete). */
+export interface DadosModelo {
+  titulo: string
+  sistema: string
+  areaSolicitante: string
+  solicitanteNome: string
+  descricao: string
+  natureza: Natureza
+  risco: Risco
+  consolidado: boolean
+  dadosPessoais: boolean
+}
+
+/** Modelo recorrente: demanda que se repete, com dados de cadastro, nome do tipo e fluxo salvos. */
 export interface ModeloDemanda {
   id: string
   nome: string
@@ -17,6 +30,8 @@ export interface ModeloDemanda {
   /** Tipo do PDSS em que o modelo se baseia (define regras como regularização). */
   base: TipoDemandaId
   trilha: string[]
+  /** Cadastro completo da demanda recorrente (modelos antigos podem não ter). */
+  dados?: DadosModelo
   criadoPor: PessoaId
   criadoEm: string
 }

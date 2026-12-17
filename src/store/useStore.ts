@@ -29,7 +29,7 @@ interface Estado extends EstadoPersistido {
   salvarRastreabilidade: (demandaId: string, linhas: LinhaRastreabilidade[]) => boolean
   cancelar: (demandaId: string, justificativa: string) => boolean
   alertar: (demandaId: string, mensagem: string) => boolean
-  salvarModelo: (dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'base' | 'trilha'>) => ModeloDemanda | null
+  salvarModelo: (dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'base' | 'trilha' | 'dados'>) => ModeloDemanda | null
   excluirModelo: (id: string) => void
   marcarAlertaLido: (demandaId: string, alertaId: string) => boolean
   exportar: () => Backup

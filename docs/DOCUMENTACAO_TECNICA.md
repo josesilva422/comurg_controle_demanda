@@ -212,7 +212,7 @@ classDiagram
 - Status de etapa: `nao_iniciada`, `em_preenchimento`, `aguardando_aprovacao`, `aprovada`, `devolvida`, `nao_aplicavel`, `bloqueada` (este só para exibição).
 - Status da demanda é **derivado** (não armazenado): `cancelada` (se houver `cancelamento`), `em_andamento`, `aguardando_aprovacao`, `devolvida`, `regularizacao_pendente`, `concluida`. Demanda cancelada não tem etapa atual; `primeiraAberta` indica onde ela parou.
 
-O estado salvo (`EstadoPersistido`) é `{ versaoEsquema, sequencia, demandas, usuarioAtual, modelos }`. `modelos` guarda os tipos de demanda recorrentes (`ModeloDemanda`: nome, descrição, tipo-base, trilha); a demanda guarda `tipoPersonalizado` (nome, descrição, recorrente ou pontual).
+O estado salvo (`EstadoPersistido`) é `{ versaoEsquema, sequencia, demandas, usuarioAtual, modelos }`. `modelos` guarda as demandas recorrentes (`ModeloDemanda`: nome do tipo, descrição, tipo-base, trilha e `dados` — o cadastro completo: título, sistema, área, solicitante, problema, natureza, risco); a demanda guarda `tipoPersonalizado` (nome, descrição, recorrente ou pontual).
 
 ## 6. Motor do fluxo (`src/lib/fluxo.ts`)
 
@@ -278,11 +278,11 @@ Cada ação recebe a demanda, **clona** (`structuredClone`), aplica a regra, reg
 | `/demandas/:id` | Detalhe: cabeçalho, linha do tempo, abas Etapas/Rastreabilidade/Anexos/Auditoria | `pages/DemandaDetalhe.tsx` |
 | `/demandas/:id/etapas/:etapaId` | Formulário da etapa e área de decisão | `pages/EtapaFormulario.tsx` |
 | `/demandas/:id/etapas/:etapaId/imprimir` | Versão de impressão (sem menu), layout do documento PDSS | `pages/EtapaImpressao.tsx` |
-| `/nova` | Assistente: dados → tipo (com "Ver fluxo", modelos salvos e "Criar novo tipo") → risco → prévia/edição da trilha → confirmar | `pages/NovaDemanda.tsx` |
+| `/nova` | Assistente: dados → tipo (com "Ver fluxo", modelos recorrentes e "Criar demanda com tipo próprio", que abrem o cadastro completo em janela) → risco → prévia/edição da trilha → confirmar | `pages/NovaDemanda.tsx` |
 | `/processo` | PDSS-00: objetivo, governança, fases, trilhas, catálogo, decisões pendentes | `pages/Processo.tsx` |
 | `/raci` | Matriz RACI gerada da configuração | `pages/Raci.tsx` |
 
-Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `ResumoDemanda` (janela de resumo e alerta do Painel), `FluxoModal` (etapas de um fluxo), `NovoTipoModal` (cadastro de tipo recorrente/pontual), `LinhaDoTempo`, `Anexos` (simulados), `Rastreabilidade` (tabela da 19) e `comuns.tsx` (selos, badges, avatar, modal, avisos, `TrilhaCodigos`).
+Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `ResumoDemanda` (janela de resumo e alerta do Painel), `FluxoModal` (etapas de um fluxo), `CadastroDemandaModal` (cadastro completo com tipo próprio, recorrente ou pontual), `LinhaDoTempo`, `Anexos` (simulados), `Rastreabilidade` (tabela da 19) e `comuns.tsx` (selos, badges, avatar, modal, avisos, `TrilhaCodigos`).
 
 ## 8. Persistência
 

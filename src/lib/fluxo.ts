@@ -661,14 +661,17 @@ export const nomeTipoDemanda = (d: Pick<Demanda, 'tipo' | 'tipoPersonalizado'>):
 export const podeCriarModelo = (p: PessoaId) => PODEM_CRIAR_MODELO.includes(p)
 
 /** Valida e cria um modelo recorrente de tipo de demanda. */
-export function criarModelo(dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'base' | 'trilha'>, por: PessoaId, agora: string, existentes: ModeloDemanda[] = []): ModeloDemanda {
+export function criarModelo(dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'base' | 'trilha' | 'dados'>, por: PessoaId, agora: string, existentes: ModeloDemanda[] = []): ModeloDemanda {
   if (!podeCriarModelo(por)) falhar(`Só ${PODEM_CRIAR_MODELO.map((p) => nomePessoa(p)).join(', ')} podem salvar tipos recorrentes.`)
   const nome = dados.nome.trim()
   if (!nome) falhar('Informe o nome do tipo de demanda.')
   if (existentes.some((m) => m.nome.toLowerCase() === nome.toLowerCase())) falhar(`Já existe um modelo chamado "${nome}".`)
   const v = validarTrilha(dados.base, dados.trilha)
   if (v.erros.length) falhar(v.erros[0])
-  return { id: uid('md'), nome, descricao: dados.descricao.trim(), base: dados.base, trilha: [...dados.trilha], criadoPor: por, criadoEm: agora }
+  const c = dados.dados
+  if (c && (!c.titulo.trim() || !c.sistema.trim() || !c.areaSolicitante.trim() || !c.descricao.trim())) falhar('Preencha título, sistema, área solicitante e problema da demanda.')
+  const cadastro = c && { ...c, consolidado: c.consolidado && c.risco === 'baixo', titulo: c.titulo.trim(), sistema: c.sistema.trim(), areaSolicitante: c.areaSolicitante.trim(), solicitanteNome: c.solicitanteNome.trim(), descricao: c.descricao.trim() }
+  return { id: uid('md'), nome, descricao: dados.descricao.trim(), base: dados.base, trilha: [...dados.trilha], dados: cadastro, criadoPor: por, criadoEm: agora }
 }
 
 export const formatarId = (ano: number, seq: number) => `DEM-${ano}-${String(seq).padStart(4, '0')}`

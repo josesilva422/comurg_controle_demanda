@@ -120,6 +120,9 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
     Nos dois casos a demanda guarda o nome do tipo (`tipoPersonalizado`), que aparece nas telas no lugar do nome do PDSS, e a auditoria registra o tipo usado e o tipo do PDSS de base, que continua definindo as regras (ex.: regularização da emergência). Os modelos vão junto no exportar/importar. Os dados de demonstração trazem um modelo de exemplo ("Melhoria no site institucional").
     Descartada: tipo novo sem fluxo de base — as regras do motor (regularização, obrigatoriedades) dependem de um tipo do PDSS.
 
+50. **Cadastro completo na janela do tipo próprio.** O card passa a se chamar "Criar demanda com tipo próprio" e abre o cadastro completo: (1) dados da demanda, já preenchidos com o passo "Dados básicos"; (2) nome do tipo e fluxo; (3) risco; (4) se a demanda se repete. **Recorrente** salva tudo como modelo — dados de cadastro, nome do tipo, fluxo e risco — e, na próxima vez, clicar no card do modelo abre o mesmo cadastro já preenchido, para ajustar o que mudou (o modelo não é alterado). **Pontual** usa o cadastro só nesta solicitação. Ao continuar, o assistente vai direto para a "Prévia da trilha" com os dados aplicados.
+    Descartada: aplicar o modelo direto ao clicar no card, sem mostrar o cadastro — sobrescreveria em silêncio o que foi digitado no primeiro passo.
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

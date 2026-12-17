@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { AVISO_SEGREDOS, ETAPAS, ETAPAS_CONSOLIDADAS, RISCOS, SELO_TEXTO, TIPOS_DEMANDA, etapaDef, nomeFase, nomePessoa, tipoDemanda } from '../config/pdss'
 import { CabecalhoPagina, Pessoa, Selo, TrilhaCodigos } from '../components/comuns'
 import FluxoModal from '../components/FluxoModal'
-import NovoTipoModal from '../components/NovoTipoModal'
+import CadastroDemandaModal, { type CadastroEscolhido } from '../components/CadastroDemandaModal'
 import type { Demanda, ModeloDemanda, NovaDemandaInput, TipoPersonalizado } from '../data/types'
 import { codigoEtapa, criarDemanda, nomeEtapa, nomeTipoDemanda, podeCriarModelo, regraDef, resolverAprovador, trilhaIgual, validarTrilha } from '../lib/fluxo'
 import { useStore } from '../store/useStore'
@@ -33,14 +33,20 @@ export default function NovaDemanda() {
   const modelos = useStore((s) => s.modelos) ?? []
   const excluirModelo = useStore((s) => s.excluirModelo)
   const [fluxoAberto, setFluxoAberto] = useState<{ titulo: string; descricao?: string; trilha: string[]; regularizacao?: string[]; modelo?: ModeloDemanda } | null>(null)
-  const [criandoTipo, setCriandoTipo] = useState(false)
+  // Cadastro completo em janela: 'novo' (tipo próprio) ou um modelo recorrente salvo.
+  const [cadastro, setCadastro] = useState<null | { modelo?: ModeloDemanda }>(null)
   const escolherTipo = (t: NovaDemandaInput['tipo']) => { set('tipo', t); setTrilhaEditada(null); setTipoPers(null) }
   const usarTipo = (base: NovaDemandaInput['tipo'], trilhaTipo: string[], tipo: TipoPersonalizado) => {
     set('tipo', base)
     setTrilhaEditada(trilhaTipo)
     setTipoPers(tipo)
   }
-  const escolherModelo = (m: ModeloDemanda) => usarTipo(m.base, m.trilha, { nome: m.nome, descricao: m.descricao, recorrente: true, modeloId: m.id })
+  const aplicarCadastro = (c: CadastroEscolhido) => {
+    setF((x) => ({ ...x, ...c.dados }))
+    usarTipo(c.base, c.trilha, c.tipo)
+    setCadastro(null)
+    setPasso(3) // vai direto para a prévia da trilha
+  }
 
   const entrada: NovaDemandaInput = { ...f, consolidado: f.consolidado && f.risco === 'baixo', trilhaPersonalizada: personalizada ? trilha : undefined, tipoPersonalizado: tipoPers ?? undefined }
   const previa = useMemo(
@@ -120,11 +126,11 @@ export default function NovaDemanda() {
                 <Escolha
                   key={m.id}
                   ativo={tipoPers?.modeloId === m.id}
-                  onClick={() => escolherModelo(m)}
+                  onClick={() => setCadastro({ modelo: m })}
                   titulo={m.nome}
                   acao={<BotaoVerFluxo onClick={() => setFluxoAberto({ titulo: m.nome, descricao: m.descricao, trilha: m.trilha, regularizacao: tipoDemanda(m.base).regularizacao, modelo: m })} />}
                 >
-                  <p className="mb-1"><span className="rounded border border-azul/40 bg-azul/10 px-1.5 py-0.5 text-[11px] font-bold text-azul">Modelo recorrente</span> <span className="text-xs text-slate-500">sobre {tipoDemanda(m.base).nome} · por {nomePessoa(m.criadoPor)}</span></p>
+                  <p className="mb-1"><span className="rounded border border-azul/40 bg-azul/10 px-1.5 py-0.5 text-[11px] font-bold text-azul">Modelo recorrente</span> <span className="text-xs text-slate-500">abre o cadastro preenchido · sobre {tipoDemanda(m.base).nome} · por {nomePessoa(m.criadoPor)}</span></p>
                   <p>{m.descricao}</p>
                   <p className="mt-2 font-mono text-[11px] text-slate-500"><TrilhaCodigos trilha={m.trilha} regularizacao={tipoDemanda(m.base).regularizacao} /></p>
                 </Escolha>
@@ -143,12 +149,12 @@ export default function NovaDemanda() {
               )}
               <button
                 type="button"
-                onClick={() => setCriandoTipo(true)}
+                onClick={() => setCadastro({})}
                 className="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300 p-4 text-sm text-slate-600 transition hover:border-verde hover:bg-verde-10 hover:text-verde-escuro"
               >
                 <Plus className="h-6 w-6" />
-                <span className="font-bold">Criar novo tipo de demanda</span>
-                <span className="text-center text-xs">Nome e fluxo próprios, a partir de um fluxo existente. Recorrente (salvo) ou pontual (só esta demanda).</span>
+                <span className="font-bold">Criar demanda com tipo próprio</span>
+                <span className="text-center text-xs">Abre o cadastro completo — dados, nome do tipo, fluxo e risco. Recorrente (salva como modelo) ou pontual (só esta solicitação).</span>
               </button>
             </div>
             {fluxoAberto && (
@@ -172,10 +178,15 @@ export default function NovaDemanda() {
                 )}
               />
             )}
-            {criandoTipo && (
-              <NovoTipoModal
-                onFechar={() => setCriandoTipo(false)}
-                onUsar={(t) => { usarTipo(t.base, t.trilha, t.tipo); setCriandoTipo(false) }}
+            {cadastro && (
+              <CadastroDemandaModal
+                modelo={cadastro.modelo}
+                inicial={{
+                  titulo: f.titulo, sistema: f.sistema, areaSolicitante: f.areaSolicitante, solicitanteNome: f.solicitanteNome,
+                  descricao: f.descricao, natureza: f.natureza, risco: f.risco, consolidado: f.consolidado, dadosPessoais: f.dadosPessoais,
+                }}
+                onFechar={() => setCadastro(null)}
+                onUsar={aplicarCadastro}
               />
             )}
           </div>
