@@ -23,16 +23,23 @@ Abra `http://localhost:5173`. Outros comandos:
 
 ## Roteiro sugerido para a apresentação
 
-1. **Painel**: números, demandas por fase, quem está segurando (Vitor concentra metade das pendências) e a demanda parada há 9 dias.
-2. **Visualizar como** (topo): troque para *Vitor* e abra **Minhas pendências** → aprove a PDSS-08 da DEM-2026-0001.
-3. Abra a **DEM-2026-0002** (integração) como Vitor: o achado de segurança está registrado e o botão "Não aplicável" aparece **desabilitado** na etapa 10. Devolva a etapa; troque para *Abner* e veja o motivo no topo.
-4. **DEM-2026-0003**: registro consolidado (risco baixo). Vitor desenvolveu, então a aprovação passou para Rodrigo (aviso de segregação). Use **Imprimir / gerar PDF**.
-5. **DEM-2026-0007**: emergência publicada com **regularização pendente** e prazo vencendo.
-6. **DEM-2026-0005 → 0006**: incidente que abriu automaticamente uma correção vinculada.
-7. **Nova demanda**: o assistente mostra a **prévia da trilha** com executor e aprovador de cada etapa, e permite **editar a trilha** (incluir, retirar e reordenar etapas).
-8. **Processo (PDSS-00)** e **Matriz RACI**: referência e lacunas ("Decisões pendentes", selos amarelos).
+**Antes de começar:** abra o site, clique em **Restaurar dados de demonstração** (barra lateral) e deixe "Visualizar como" em **Vitor**. Isso garante as 8 demandas de exemplo, os prazos relativos ao dia e o modelo recorrente de exemplo. Use um computador só durante a apresentação — os dados ficam no navegador.
 
-"Restaurar dados de demonstração" (barra lateral) volta tudo ao estado inicial. Para levar um cenário a outro computador, use **Exportar dados** e, no outro navegador, **Importar dados**.
+1. **Painel** (como Vitor, visão "Todas"): números, demandas por fase e pendências por pessoa — Vitor concentra metade (gargalo).
+2. **Paradas há mais tempo**: clique na **DEM-2026-0001** (parada há 9 dias com Vitor) → resumo da demanda. Troque para **Rafael** e envie um **alerta** ao Vitor; volte para **Vitor** → o alerta aparece em **Minhas pendências**.
+3. **Painel por perfil**: troque para **Yuri** ou **TI Comurg** → o Painel abre em "Minhas demandas"; "Todas" mostra o conjunto.
+4. **Aprovar com segregação**: como Vitor, em Minhas pendências, aprove a PDSS-08 da DEM-2026-0001. Abra a **DEM-2026-0003**: Vitor desenvolveu, então a aprovação passou para Rodrigo (aviso de segregação). Use **Imprimir / gerar PDF**.
+5. **Regras de segurança**: na **DEM-2026-0002**, etapa 10, o "Não aplicável" aparece desabilitado (etapa obrigatória). Devolva a etapa; troque para **Abner** e veja o motivo no topo.
+6. **Emergência e incidente**: **DEM-2026-0007** com regularização pendente e prazo ("Vence hoje", "Vencido há N dias"); **DEM-2026-0005 → 0006**, incidente que abriu uma correção vinculada.
+7. **Nova demanda** (como Vitor):
+   - no passo **Tipo de demanda**, mostre o **Ver fluxo** de um tipo e **retire uma etapa só para esta demanda**;
+   - abra o modelo recorrente **"Melhoria no site institucional"** → cadastro completo já preenchido;
+   - **Criar demanda com tipo próprio**: cadastro completo, **recorrente** (salva modelo) ou **pontual**;
+   - na **Prévia da trilha**, mostre executor e aprovador de cada etapa; ao enviar uma etapa com campos vazios, o sistema avisa.
+8. **Cancelar demanda**: como **Regilson**, na **DEM-2026-0004** (devolvida), "Cancelar demanda" com justificativa.
+9. **Processo (PDSS-00)** e **Matriz RACI**: referência do processo e **Decisões pendentes** — o que a gestão precisa validar.
+
+"Restaurar dados de demonstração" volta tudo ao estado inicial. Para levar um cenário preparado a outro computador, use **Exportar dados** e, no outro navegador, **Importar dados**.
 
 ## O que o MVP demonstra
 
@@ -43,6 +50,9 @@ Abra `http://localhost:5173`. Outros comandos:
 - **Bloqueios**: a PDSS-13 só é liberada com a PDSS-11 aprovada; as etapas 10 e 11 não podem ser dispensadas.
 - **Proporcionalidade**: registro consolidado para risco baixo, trilha personalizável no cadastro (com regras: 10 e 11 não saem, 11 antes da 13) e regularização retroativa de emergências.
 - **Trilha de auditoria** só de acréscimo, anexos simulados, matriz de rastreabilidade (PDSS-19), versão de impressão no layout do documento PDSS.
+- **Gestão do fluxo**: Painel por perfil, resumo de demanda parada com **alerta ao responsável**, prazos vencidos destacados, **cancelamento** de demanda e aviso de **campos vazios** no envio.
+- **Tipos de demanda flexíveis**: **Ver fluxo** em cada tipo, **retirar etapas só para uma demanda** e **cadastro completo com tipo próprio** — recorrente (modelo salvo) ou pontual.
+- **Exportar e importar dados** para levar cenários entre computadores.
 - **Lacunas visíveis**: selos "Papel proposto", "Responsável a definir" e "Proposta" onde a minuta ainda não decidiu.
 
 ## O que é simulado
