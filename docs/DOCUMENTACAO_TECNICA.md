@@ -282,7 +282,7 @@ Cada ação recebe a demanda, **clona** (`structuredClone`), aplica a regra, reg
 | `/processo` | PDSS-00: objetivo, governança, fases, trilhas, catálogo, decisões pendentes | `pages/Processo.tsx` |
 | `/raci` | Matriz RACI gerada da configuração | `pages/Raci.tsx` |
 
-Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `ResumoDemanda` (janela de resumo e alerta do Painel), `FluxoModal` (etapas de um fluxo), `CadastroDemandaModal` (cadastro completo com tipo próprio, recorrente ou pontual), `LinhaDoTempo`, `Anexos` (simulados), `Rastreabilidade` (tabela da 19) e `comuns.tsx` (selos, badges, avatar, modal, avisos, `TrilhaCodigos`).
+Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `ResumoDemanda` (janela de resumo e alerta do Painel), `FluxoModal` (etapas de um fluxo; com `edicao`, retira etapas só para a demanda em registro), `CadastroDemandaModal` (cadastro completo com tipo próprio, recorrente ou pontual), `LinhaDoTempo`, `Anexos` (simulados), `Rastreabilidade` (tabela da 19) e `comuns.tsx` (selos, badges, avatar, modal, avisos, `TrilhaCodigos`).
 
 ## 8. Persistência
 

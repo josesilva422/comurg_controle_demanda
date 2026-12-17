@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AVISO_SEGREDOS, ETAPAS, ETAPAS_CONSOLIDADAS, RISCOS, SELO_TEXTO, TIPOS_DEMANDA, etapaDef, nomeFase, nomePessoa, tipoDemanda } from '../config/pdss'
 import { CabecalhoPagina, Pessoa, Selo, TrilhaCodigos } from '../components/comuns'
-import FluxoModal from '../components/FluxoModal'
+import FluxoModal, { type EdicaoFluxo } from '../components/FluxoModal'
 import CadastroDemandaModal, { type CadastroEscolhido } from '../components/CadastroDemandaModal'
 import type { Demanda, ModeloDemanda, NovaDemandaInput, TipoPersonalizado } from '../data/types'
 import { codigoEtapa, criarDemanda, nomeEtapa, nomeTipoDemanda, podeCriarModelo, regraDef, resolverAprovador, trilhaIgual, validarTrilha } from '../lib/fluxo'
@@ -32,7 +32,7 @@ export default function NovaDemanda() {
   const [tipoPers, setTipoPers] = useState<TipoPersonalizado | null>(null)
   const modelos = useStore((s) => s.modelos) ?? []
   const excluirModelo = useStore((s) => s.excluirModelo)
-  const [fluxoAberto, setFluxoAberto] = useState<{ titulo: string; descricao?: string; trilha: string[]; regularizacao?: string[]; modelo?: ModeloDemanda } | null>(null)
+  const [fluxoAberto, setFluxoAberto] = useState<{ titulo: string; descricao?: string; trilha: string[]; regularizacao?: string[]; modelo?: ModeloDemanda; edicao?: EdicaoFluxo } | null>(null)
   // Cadastro completo em janela: 'novo' (tipo próprio) ou um modelo recorrente salvo.
   const [cadastro, setCadastro] = useState<null | { modelo?: ModeloDemanda }>(null)
   const escolherTipo = (t: NovaDemandaInput['tipo']) => { set('tipo', t); setTrilhaEditada(null); setTipoPers(null) }
@@ -107,21 +107,47 @@ export default function NovaDemanda() {
         {passo === 1 && (
           <div>
             <p className="mb-3 text-sm text-slate-600">
-              Os números de cada tipo são o <strong>fluxo</strong>: as etapas do PDSS (documentos) por onde a demanda passa, na ordem. Use <strong>Ver fluxo</strong> para ver o nome de cada etapa, quem executa e quem aprova.
+              Os números de cada tipo são o <strong>fluxo</strong>: as etapas do PDSS (documentos) por onde a demanda passa, na ordem. Use <strong>Ver fluxo</strong> para ver o nome de cada etapa, quem executa e quem aprova — e, se precisar, retirar etapas só desta demanda.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {TIPOS_DEMANDA.map((t) => (
-                <Escolha
-                  key={t.id}
-                  ativo={f.tipo === t.id && !tipoPers}
-                  onClick={() => escolherTipo(t.id)}
-                  titulo={t.nome}
-                  acao={<BotaoVerFluxo onClick={() => setFluxoAberto({ titulo: t.nome, descricao: t.descricao, trilha: t.trilha, regularizacao: t.regularizacao })} />}
-                >
-                  <p>{t.descricao}</p>
-                  <p className="mt-2 font-mono text-[11px] text-slate-500"><TrilhaCodigos trilha={t.trilha} regularizacao={t.regularizacao} /></p>
-                </Escolha>
-              ))}
+              {TIPOS_DEMANDA.map((t) => {
+                const ativo = f.tipo === t.id && !tipoPers
+                const ajustado = ativo && personalizada
+                const retiradas = t.trilha.filter((c) => !trilha.includes(c))
+                return (
+                  <Escolha
+                    key={t.id}
+                    ativo={ativo}
+                    onClick={() => { if (!ativo) escolherTipo(t.id) }}
+                    titulo={t.nome}
+                    acao={
+                      <BotaoVerFluxo
+                        onClick={() => setFluxoAberto({
+                          titulo: t.nome, descricao: t.descricao, trilha: t.trilha, regularizacao: t.regularizacao,
+                          edicao: {
+                            base: t.id,
+                            trilhaAtual: ativo ? trilha : t.trilha,
+                            onAplicar: (nova) => {
+                              set('tipo', t.id)
+                              setTipoPers(null)
+                              setTrilhaEditada(trilhaIgual(nova, t.trilha) ? null : nova)
+                              setFluxoAberto(null)
+                            },
+                          },
+                        })}
+                      />
+                    }
+                  >
+                    <p>{t.descricao}</p>
+                    <p className="mt-2 font-mono text-[11px] text-slate-500"><TrilhaCodigos trilha={ajustado ? trilha : t.trilha} regularizacao={t.regularizacao} /></p>
+                    {ajustado && (
+                      <p className="mt-1.5 rounded bg-amber-50 px-1.5 py-1 text-[11px] font-semibold text-amber-800">
+                        Ajustado só para esta demanda{retiradas.length > 0 && <> — sem {retiradas.map((c) => `PDSS-${c}`).join(', ')}</>}
+                      </p>
+                    )}
+                  </Escolha>
+                )
+              })}
               {modelos.map((m) => (
                 <Escolha
                   key={m.id}
@@ -140,7 +166,10 @@ export default function NovaDemanda() {
                   ativo
                   onClick={() => undefined}
                   titulo={tipoPers.nome}
-                  acao={<BotaoVerFluxo onClick={() => setFluxoAberto({ titulo: tipoPers.nome, descricao: tipoPers.descricao, trilha, regularizacao: tipoDemanda(f.tipo).regularizacao })} />}
+                  acao={<BotaoVerFluxo onClick={() => setFluxoAberto({
+                    titulo: tipoPers.nome, descricao: tipoPers.descricao, trilha, regularizacao: tipoDemanda(f.tipo).regularizacao,
+                    edicao: { base: f.tipo, trilhaAtual: trilha, onAplicar: (nova) => { setTrilhaEditada(nova); setFluxoAberto(null) } },
+                  })} />}
                 >
                   <p className="mb-1"><span className="rounded border border-ouro bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-800">Pontual — só esta demanda</span> <span className="text-xs text-slate-500">sobre {tipoDemanda(f.tipo).nome}</span></p>
                   {tipoPers.descricao && <p>{tipoPers.descricao}</p>}
@@ -163,6 +192,7 @@ export default function NovaDemanda() {
                 descricao={fluxoAberto.descricao}
                 trilha={fluxoAberto.trilha}
                 regularizacao={fluxoAberto.regularizacao}
+                edicao={fluxoAberto.edicao}
                 onFechar={() => setFluxoAberto(null)}
                 rodape={fluxoAberto.modelo && podeCriarModelo(usuario) && (
                   <button

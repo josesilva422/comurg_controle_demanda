@@ -123,6 +123,9 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
 50. **Cadastro completo na janela do tipo próprio.** O card passa a se chamar "Criar demanda com tipo próprio" e abre o cadastro completo: (1) dados da demanda, já preenchidos com o passo "Dados básicos"; (2) nome do tipo e fluxo; (3) risco; (4) se a demanda se repete. **Recorrente** salva tudo como modelo — dados de cadastro, nome do tipo, fluxo e risco — e, na próxima vez, clicar no card do modelo abre o mesmo cadastro já preenchido, para ajustar o que mudou (o modelo não é alterado). **Pontual** usa o cadastro só nesta solicitação. Ao continuar, o assistente vai direto para a "Prévia da trilha" com os dados aplicados.
     Descartada: aplicar o modelo direto ao clicar no card, sem mostrar o cadastro — sobrescreveria em silêncio o que foi digitado no primeiro passo.
 
+51. **Retirar etapas na janela "Ver fluxo".** No passo "Tipo de demanda", a janela "Ver fluxo" de cada tipo do PDSS (e do tipo pontual) tem "Retirar etapas para esta demanda": cada etapa ganha "Retirar"/"Devolver", e "Usar este fluxo nesta demanda" aplica o ajuste. Vale só para a demanda em registro — o tipo continua com o fluxo completo — e fica registrado na auditoria como trilha personalizada. As regras são as mesmas da edição na prévia (etapas obrigatórias, 10 e 11, mostram "Não pode sair"; a 11 vem antes da 13). O card do tipo mostra "Ajustado só para esta demanda — sem PDSS-xx". Para reordenar ou incluir etapas, continua valendo a "Prévia da trilha".
+    Descartada: permitir retirar etapas de um modelo recorrente pela janela — o modelo é ajustado pelo cadastro completo, para não confundir com a alteração do modelo salvo.
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

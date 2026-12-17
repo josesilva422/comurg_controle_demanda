@@ -11,6 +11,8 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 - **Ver fluxo** em cada tipo de demanda: janela com as etapas na ordem, fase, execução e aprovação.
 - **Criar demanda com tipo próprio** (proposta): janela com o cadastro completo — dados da demanda, nome do tipo, fluxo (a partir de um tipo do PDSS) e risco. **Recorrente** salva tudo como modelo (só a gestão) e, nas próximas vezes, o card do modelo abre o cadastro já preenchido; **pontual** vale só para esta solicitação. Modelos aparecem também na tela Processo e vão no exportar/importar (decisões 49 e 50).
 
+- **Retirar etapas para esta demanda** pela janela "Ver fluxo": o ajuste vale só para a demanda em registro, o tipo não muda e o card mostra o que foi retirado (decisão 51).
+
 ### Alterado
 - Exemplos dos campos da Nova demanda e do cancelamento passam a ser de demandas de tecnologia (melhoria no site, alteração de tela, inclusão de função, correção de erro).
 
