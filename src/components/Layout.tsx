@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, Download, Grid3x3, Inbox, LayoutDashboard, PlusCircle, RotateCcw, Upload, UserCircle2 } from 'lucide-react'
+import { BookOpen, ClipboardList, Database, Download, Grid3x3, Inbox, LayoutDashboard, PlusCircle, RotateCcw, Upload, UserCircle2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { PESSOAS, type PessoaId } from '../config/pdss'
@@ -39,6 +39,7 @@ export default function Layout() {
     avisar('sucesso', `Cópia exportada: ${backup.demandas.length} demanda(s).`)
   }
   const total = pend.preencher.length + pend.aprovar.length + pend.alertas.length
+  const [menuDados, setMenuDados] = useState(false)
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -93,19 +94,27 @@ export default function Layout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="nao-imprimir sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur">
-            <nav className="flex gap-1 overflow-x-auto md:hidden">
-              {NAV.map((n) => (
-                <NavLink key={n.to} to={n.to} end={n.fim} title={n.rotulo} className={({ isActive }) => `rounded p-2 ${isActive ? 'bg-verde-10 text-verde-escuro' : 'text-slate-600'}`}>
-                  <n.icone className="h-4 w-4" />
-                </NavLink>
-              ))}
-            </nav>
+          <header className="nao-imprimir sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 bg-white/95 px-3 py-2 backdrop-blur sm:px-6 md:py-3">
+            {/* Celular e tablet: logotipo, menu em ícones e ações de dados (a barra lateral some abaixo de md). */}
+            <div className="flex w-full items-center gap-2 md:hidden">
+              <img src={`${import.meta.env.BASE_URL}logos/horizontal.svg`} alt="COMURG — Companhia de Urbanização de Goiânia" className="h-7 w-auto shrink-0" />
+              <nav className="ml-auto flex min-w-0 gap-0.5 overflow-x-auto" aria-label="Menu">
+                {NAV.map((n) => (
+                  <NavLink key={n.to} to={n.to} end={n.fim} title={n.rotulo} aria-label={n.rotulo} className={({ isActive }) => `relative shrink-0 rounded p-2 ${isActive ? 'bg-verde-10 text-verde-escuro' : 'text-slate-600'}`}>
+                    <n.icone className="h-5 w-5" />
+                    {n.contador && total > 0 && <span className="absolute -right-0.5 -top-0.5 rounded-full bg-laranja px-1 text-[10px] font-bold leading-4 text-white">{total}</span>}
+                  </NavLink>
+                ))}
+                <button onClick={() => setMenuDados(true)} title="Dados deste navegador" aria-label="Dados deste navegador" className="shrink-0 rounded p-2 text-slate-600">
+                  <Database className="h-5 w-5" />
+                </button>
+              </nav>
+            </div>
             <div className="hidden text-sm text-slate-500 md:block">COMURG / Engenharia de Software</div>
-            <label className="flex items-center gap-2 text-sm">
-              <UserCircle2 className="h-5 w-5 text-verde" />
-              <span className="font-semibold text-slate-700">Visualizar como:</span>
-              <select className="campo w-auto py-1.5 font-medium" value={usuario} onChange={(e) => setUsuario(e.target.value as PessoaId)}>
+            <label className="flex w-full min-w-0 items-center gap-2 text-sm md:w-auto">
+              <UserCircle2 className="h-5 w-5 shrink-0 text-verde" />
+              <span className="shrink-0 font-semibold text-slate-700"><span className="sm:hidden">Ver como:</span><span className="hidden sm:inline">Visualizar como:</span></span>
+              <select className="campo min-w-0 flex-1 py-1.5 font-medium md:w-80 md:flex-none lg:w-auto lg:max-w-md" value={usuario} onChange={(e) => setUsuario(e.target.value as PessoaId)}>
                 {PESSOAS.map((p) => (
                   <option key={p.id} value={p.id}>{p.nome} — {p.papel.split(';')[0]}</option>
                 ))}
@@ -113,7 +122,7 @@ export default function Layout() {
             </label>
           </header>
 
-          <main className="flex-1 px-6 py-6">
+          <main className="min-w-0 flex-1 px-3 py-4 sm:px-6 sm:py-6">
             <Outlet />
           </main>
 
@@ -123,6 +132,14 @@ export default function Layout() {
         </div>
       </div>
       <Avisos />
+      <Modal titulo="Dados deste navegador" aberto={menuDados} onFechar={() => setMenuDados(false)}>
+        <div className="space-y-2">
+          <button onClick={() => { baixarCopia(); setMenuDados(false) }} className="btn-secundario w-full justify-start"><Download className="h-4 w-4" /> Exportar dados</button>
+          <button onClick={() => { setMenuDados(false); arquivo.current?.click() }} className="btn-secundario w-full justify-start"><Upload className="h-4 w-4" /> Importar dados</button>
+          <button onClick={() => { setMenuDados(false); setConfirmar(true) }} className="btn-secundario w-full justify-start"><RotateCcw className="h-4 w-4" /> Restaurar dados de demonstração</button>
+        </div>
+        <p className="mt-3 text-xs text-slate-500">Os dados ficam só neste navegador. Exporte para levar a outro computador.</p>
+      </Modal>
       <Modal
         titulo="Importar dados"
         aberto={importacao !== null}

@@ -15,6 +15,13 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 
 - **Arrastar no quadro**: soltar o card em outra fase abre uma janela com a etapa atual para completar e enviar, aprovar ou devolver; a demanda segue o fluxo normal (decisão 52).
 
+- **Versão para celular**: cabeçalho com logotipo, menu em ícones (com o número de pendências) e botão "Dados deste navegador" (exportar, importar, restaurar); listas em cartões no Painel ("Paradas há mais tempo"), em Demandas, nas etapas do detalhe e na Prévia da trilha; filtros de Demandas recolhidos em "Filtros"; quadro com uma fase por tela; botão "Dar andamento" no quadro em telas de toque, que não têm arrastar (decisão 53).
+
+### Corrigido
+- No celular a página ficava com 648 px de largura (o seletor "Visualizar como" e a tabela do Painel estouravam), e o navegador reduzia tudo. Também no tablet (768 px) o seletor estourava.
+- Matriz RACI no celular: a coluna "Etapa" ocupava a tela e as letras R/A/C/I não apareciam.
+- Título "Registro e evidências" encostado no primeiro campo do formulário da etapa.
+
 ### Alterado
 - Exemplos dos campos da Nova demanda e do cancelamento passam a ser de demandas de tecnologia (melhoria no site, alteração de tela, inclusão de função, correção de erro).
 

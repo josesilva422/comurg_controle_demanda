@@ -36,10 +36,10 @@ export default function Raci() {
       </div>
 
       <div className="cartao overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-sm">
+        <table className="w-full text-sm sm:min-w-[1100px]">
           <thead>
             <tr className="bg-slate-50 text-xs text-slate-600">
-              <th className="sticky left-0 z-10 bg-slate-50 px-3 py-2 text-left uppercase tracking-wide">Etapa</th>
+              <th className="sticky left-0 z-10 bg-slate-50 px-2 py-2 text-left uppercase tracking-wide shadow-[1px_0_0_#e2e8f0] sm:px-3">Etapa</th>
               {PESSOAS.map((p) => (
                 <th key={p.id} className={`px-1.5 py-2 text-center ${totalA[p.id] >= LIMITE_A ? 'bg-orange-100' : ''}`}>
                   <div className="font-bold text-slate-800">{p.id === 'solicitante' ? 'Solicitante' : p.nome}</div>
@@ -55,9 +55,9 @@ export default function Raci() {
                   <tr className="bg-verde-10"><td colSpan={PESSOAS.length + 1} className="sticky left-0 px-3 py-1 text-xs font-bold uppercase tracking-wide text-verde-escuro">{nomeFase(e.fase)}</td></tr>
                 )}
                 <tr className="hover:bg-slate-50">
-                  <td className="sticky left-0 z-10 bg-white px-3 py-1.5">
+                  <td className="sticky left-0 z-10 w-32 max-w-32 bg-white px-2 py-1.5 text-xs leading-tight shadow-[1px_0_0_#e2e8f0] sm:w-auto sm:max-w-none sm:px-3 sm:text-sm">
                     <span className="font-semibold text-verde-escuro">PDSS-{e.codigo}</span> <span className="text-slate-800">{e.nome}</span>
-                    {e.selos.length > 0 && <span className="ml-1.5">{[...new Set(e.selos.map((s) => SELO_TEXTO[s]))].map((s) => <Selo key={s}>{s}</Selo>)}</span>}
+                    {e.selos.length > 0 && <span className="ml-1.5 hidden sm:inline">{[...new Set(e.selos.map((s) => SELO_TEXTO[s]))].map((s) => <Selo key={s}>{s}</Selo>)}</span>}
                   </td>
                   {PESSOAS.map((p) => (
                     <td key={p.id} className={`px-1 py-1.5 text-center ${totalA[p.id] >= LIMITE_A ? 'bg-orange-50' : ''}`}>

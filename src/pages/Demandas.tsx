@@ -1,4 +1,4 @@
-import { KanbanSquare, Plus, Search, Table2 } from 'lucide-react'
+import { KanbanSquare, Plus, Search, SlidersHorizontal, Table2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { DIAS_PARADA, nomePessoa, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, type PessoaId, type FaseId } from '../config/pdss'
@@ -14,6 +14,7 @@ export default function Demandas() {
   const usuario = useStore((s) => s.usuarioAtual)
   const [params, setParams] = useSearchParams()
   const [busca, setBusca] = useState('')
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false)
   const vista = params.get('vista') === 'kanban' ? 'kanban' : 'tabela'
   const f = {
     tipo: params.get('tipo') ?? '',
@@ -47,6 +48,7 @@ export default function Demandas() {
   }, [demandas, busca, f.tipo, f.fase, f.status, f.risco, f.resp, f.parada, f.minhas, usuario])
 
   const temFiltro = Object.values(f).some(Boolean) || busca
+  const filtrosAvancados = [f.tipo, f.fase, f.status, f.risco, f.resp].filter(Boolean).length
 
   return (
     <div>
@@ -65,10 +67,17 @@ export default function Demandas() {
       />
 
       <div className="cartao mb-4 grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
-        <label className="relative sm:col-span-2">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-          <input className="campo pl-8" placeholder="Buscar por ID, título, sistema…" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        </label>
+        <div className="flex gap-2 sm:col-span-2">
+          <label className="relative flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+            <input className="campo pl-8" placeholder="Buscar por ID, título, sistema…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          </label>
+          {/* No celular os filtros ficam recolhidos neste botão. */}
+          <button className={`btn-secundario shrink-0 sm:hidden ${filtrosAvancados ? 'border-verde text-verde-escuro' : ''}`} onClick={() => setFiltrosAbertos((x) => !x)} aria-expanded={filtrosAbertos}>
+            <SlidersHorizontal className="h-4 w-4" /> Filtros{filtrosAvancados > 0 && ` (${filtrosAvancados})`}
+          </button>
+        </div>
+        <div className={`${filtrosAbertos ? 'grid' : 'hidden'} gap-2 sm:contents`}>
         <Filtro rotulo="Tipo" valor={f.tipo} onChange={(v) => setF('tipo', v)} opcoes={TIPOS_DEMANDA.map((t) => [t.id, t.nome])} />
         <Filtro rotulo="Fase" valor={f.fase} onChange={(v) => setF('fase', v)} opcoes={FASES.map((x) => [String(x.id), `${x.id}. ${x.nome}`])} />
         <Filtro rotulo="Status" valor={f.status} onChange={(v) => setF('status', v)} opcoes={Object.entries(STATUS_DEMANDA).map(([k, v]) => [k, v.rotulo])} />
@@ -78,6 +87,7 @@ export default function Demandas() {
           <button className="btn-secundario sm:col-span-2 lg:col-span-1" onClick={() => { setBusca(''); setParams(vista === 'kanban' ? { vista } : {}, { replace: true }) }}>Limpar filtros</button>
         )}
         {f.parada && <div className="self-center text-xs font-semibold text-laranja">Somente paradas há mais de {DIAS_PARADA} dias</div>}
+        </div>
         {f.minhas && <div className="self-center text-xs font-semibold text-verde-escuro">Somente demandas de {nomePessoa(usuario)}</div>}
       </div>
 
@@ -98,7 +108,40 @@ function Filtro({ rotulo, valor, onChange, opcoes }: { rotulo: string; valor: st
 function Tabela({ demandas }: { demandas: Demanda[] }) {
   if (!demandas.length) return <Vazio>Nenhuma demanda encontrada com estes filtros.</Vazio>
   return (
-    <div className="cartao overflow-x-auto">
+    <>
+    {/* Celular: cartões; a partir de sm: tabela. */}
+    <ul className="space-y-2 sm:hidden">
+      {demandas.map((d) => {
+        const e = etapaAtual(d)
+        const st = statusDemanda(d)
+        const pr = principais(d)
+        const feitas = pr.filter((x) => x.status === 'aprovada' || x.status === 'nao_aplicavel').length
+        const dias = diasParada(d)
+        return (
+          <li key={d.id}>
+            <Link to={`/demandas/${d.id}`} className="cartao block p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-verde-escuro">{d.id}</span>
+                <TagRisco risco={d.risco} />
+              </div>
+              <div className="mt-0.5 text-sm font-semibold leading-snug text-slate-900">{d.titulo}</div>
+              <div className="text-xs text-slate-500">{nomeTipoDemanda(d)}</div>
+              {e && <div className="mt-1.5 text-xs text-slate-700">{rotuloEtapa(e)}</div>}
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <StatusDemandaBadge status={st} />
+                <span className="text-xs text-slate-600"><Pessoa id={responsavelAtual(d)} /></span>
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <div className="h-1.5 flex-1 rounded bg-slate-100"><div className="h-1.5 rounded bg-verde" style={{ width: `${(feitas / pr.length) * 100}%` }} /></div>
+                <span className="text-[11px] text-slate-500">{feitas}/{pr.length}</span>
+              </div>
+              {estaAtiva(d) && dias > DIAS_PARADA && <div className="mt-1 text-[11px] font-semibold text-red-700">Parada há {dias} dias</div>}
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+    <div className="cartao hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[1000px] text-sm">
         <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
           <tr>
@@ -142,6 +185,7 @@ function Tabela({ demandas }: { demandas: Demanda[] }) {
         </tbody>
       </table>
     </div>
+    </>
   )
 }
 
@@ -168,15 +212,15 @@ function Kanban({ demandas }: { demandas: Demanda[] }) {
           <input type="checkbox" checked={mostrarConcluidas} onChange={(e) => setMostrar(e.target.checked)} className="accent-verde" />
           Mostrar concluídas e canceladas (na fase onde pararam)
         </label>
-        <span className="text-xs text-slate-500">Arraste um card para outra fase para dar andamento à etapa atual.</span>
+        <span className="text-xs text-slate-500"><span className="pointer-coarse:hidden">Arraste um card para outra fase para dar andamento à etapa atual.</span><span className="hidden pointer-coarse:inline">Toque em “Dar andamento” no card para tratar a etapa atual.</span></span>
       </div>
-      <div className="grid auto-cols-[minmax(220px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
+      <div className="grid snap-x snap-mandatory auto-cols-[85%] grid-flow-col gap-3 overflow-x-auto pb-3 sm:snap-none sm:auto-cols-[minmax(220px,1fr)]">
         {FASES.map((fase) => {
           const col = visiveis.filter((d) => faseDemanda(d) === fase.id)
           return (
             <div
               key={fase.id}
-              className={`flex min-h-64 flex-col rounded-lg p-2 transition ${sobre === fase.id ? 'bg-verde-10 ring-2 ring-verde/40' : 'bg-slate-100'}`}
+              className={`flex min-h-40 snap-start flex-col rounded-lg p-2 transition sm:min-h-64 ${sobre === fase.id ? 'bg-verde-10 ring-2 ring-verde/40' : 'bg-slate-100'}`}
               onDragOver={(ev) => { if (arrastando) { ev.preventDefault(); setSobre(fase.id) } }}
               onDragLeave={() => setSobre((s) => (s === fase.id ? null : s))}
               onDrop={(ev) => { ev.preventDefault(); soltar(fase.id, ev.dataTransfer.getData('text/plain') || arrastando) }}
@@ -193,6 +237,7 @@ function Kanban({ demandas }: { demandas: Demanda[] }) {
                     arrastavel={movimentoQuadro(d, faseDemanda(d)) !== 'bloqueado'}
                     onArrastar={() => setArrastando(d.id)}
                     onSoltar={() => { setArrastando(null); setSobre(null) }}
+                    onAndamento={() => setMovimento({ id: d.id, destino: Math.min(7, faseDemanda(d) + 1) as FaseId })}
                   />
                 ))}
               </div>
@@ -205,11 +250,12 @@ function Kanban({ demandas }: { demandas: Demanda[] }) {
   )
 }
 
-function CartaoKanban({ d, arrastavel, onArrastar, onSoltar }: { d: Demanda; arrastavel: boolean; onArrastar: () => void; onSoltar: () => void }) {
+function CartaoKanban({ d, arrastavel, onArrastar, onSoltar, onAndamento }: { d: Demanda; arrastavel: boolean; onArrastar: () => void; onSoltar: () => void; onAndamento: () => void }) {
   const e = etapaAtual(d)
   const st: StatusDemanda = statusDemanda(d)
   const dias = diasParada(d)
   return (
+    <div>
     <Link
       to={`/demandas/${d.id}`}
       draggable={arrastavel}
@@ -231,5 +277,12 @@ function CartaoKanban({ d, arrastavel, onArrastar, onSoltar }: { d: Demanda; arr
       </div>
       {estaAtiva(d) && dias > DIAS_PARADA && <div className="mt-1.5 text-[11px] font-semibold text-red-700">Parada há {dias} dias</div>}
     </Link>
+    {/* Telas de toque não têm arrastar: botão para abrir a mesma janela do quadro. */}
+    {arrastavel && (
+      <button onClick={onAndamento} className="btn-secundario mt-1 hidden w-full py-1.5 text-xs pointer-coarse:flex">
+        Dar andamento
+      </button>
+    )}
+    </div>
   )
 }

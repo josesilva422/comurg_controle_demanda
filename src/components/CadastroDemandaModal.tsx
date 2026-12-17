@@ -113,11 +113,11 @@ export default function CadastroDemandaModal({ inicial, modelo, onFechar, onUsar
           {trilha.map((c, i) => {
             const e = etapaDef(c)
             return (
-              <li key={c} className="flex items-center gap-2 px-2 py-1.5 text-sm">
+              <li key={c} className="flex items-center gap-1.5 px-2 py-1.5 text-sm sm:gap-2">
                 <span className="w-5 text-right text-xs text-slate-400">{i + 1}</span>
                 <span className="font-semibold text-verde-escuro">PDSS-{c}</span>
-                <span className="flex-1 truncate text-slate-800">{e.nome}</span>
-                {!e.dispensavel && <span className="rounded bg-red-50 px-1.5 text-[11px] font-bold text-red-800">Obrigatória</span>}
+                <span className="min-w-0 flex-1 text-xs leading-tight text-slate-800 sm:truncate sm:text-sm">{e.nome}</span>
+                {!e.dispensavel && <span className="rounded bg-red-50 px-1.5 text-[11px] font-bold text-red-800" title="Obrigatória"><span className="sm:hidden">Obrig.</span><span className="hidden sm:inline">Obrigatória</span></span>}
                 <button className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30" disabled={i === 0} onClick={() => mover(i, -1)} aria-label={`Mover PDSS-${c} para cima`}><ArrowUp className="h-4 w-4" /></button>
                 <button className="rounded p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30" disabled={i === trilha.length - 1} onClick={() => mover(i, 1)} aria-label={`Mover PDSS-${c} para baixo`}><ArrowDown className="h-4 w-4" /></button>
                 <button className="rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700" onClick={() => setTrilha(trilha.filter((_, k) => k !== i))} aria-label={`Retirar PDSS-${c}`}><X className="h-4 w-4" /></button>

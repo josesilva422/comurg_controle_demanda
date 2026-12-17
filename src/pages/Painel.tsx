@@ -103,7 +103,7 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
           <div className="mt-4 space-y-2.5">
             {n.porFase.map(({ fase, total }) => (
               <div key={fase.id} className="flex items-center gap-3 text-sm">
-                <div className="w-44 shrink-0 truncate text-slate-700">{fase.id}. {fase.nome}</div>
+                <div className="w-28 shrink-0 text-xs leading-tight text-slate-700 sm:w-44 sm:truncate sm:text-sm">{fase.id}. {fase.nome}</div>
                 <div className="h-6 flex-1 rounded bg-slate-100">
                   {total > 0 && (
                     <div className="flex h-6 items-center justify-end rounded bg-verde pr-2 text-xs font-bold text-white" style={{ width: `${Math.max(8, (total / maxFase) * 100)}%` }}>
@@ -130,7 +130,7 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
               const concentrado = totalPend >= 4 && x.total / totalPend >= 0.3
               return (
                 <div key={x.p} className="flex items-center gap-3 text-sm">
-                  <div className="flex w-44 shrink-0 items-center gap-2 truncate">
+                  <div className="flex w-24 shrink-0 items-center gap-2 truncate sm:w-44">
                     <Avatar id={x.p as PessoaId} />
                     <span className="truncate">{nomePessoa(x.p as PessoaId)}</span>
                   </div>
@@ -140,7 +140,7 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
                       <div className="flex items-center justify-center bg-ouro text-xs font-bold text-slate-900" style={{ flex: x.aprovar }}>{x.aprovar || ''}</div>
                     </div>
                   </div>
-                  <span className={`w-24 shrink-0 text-right text-[11px] font-bold ${concentrado ? 'rounded bg-orange-100 px-1.5 py-0.5 text-orange-800' : 'text-slate-400'}`}>{Math.round((x.total / totalPend) * 100)}% do total</span>
+                  <span className={`w-11 shrink-0 text-right text-[11px] font-bold sm:w-24 ${concentrado ? 'rounded bg-orange-100 px-1.5 py-0.5 text-orange-800' : 'text-slate-400'}`}>{Math.round((x.total / totalPend) * 100)}%<span className="hidden sm:inline"> do total</span></span>
                 </div>
               )
             })}
@@ -153,11 +153,34 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
           <h2 className="font-bold text-slate-900">Paradas há mais tempo</h2>
           <p className="text-xs text-slate-500">Tempo desde a última movimentação da etapa atual. Clique na demanda para ver o resumo e enviar um alerta ao responsável.</p>
         </div>
-        <table className="w-full text-sm">
+        {/* Celular: lista em cartões; a partir de sm: tabela. */}
+        <ul className="divide-y divide-slate-100 sm:hidden">
+          {n.paradasLista.map(({ d, dias }) => {
+            const sp = situacaoRegularizacao(d)
+            return (
+              <li key={d.id}>
+                <button className="w-full px-4 py-3 text-left hover:bg-verde-10/50" onClick={() => setResumo(d.id)} aria-label={`Ver resumo de ${d.id}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold text-verde-escuro">{d.id}</span>
+                    <span className={`shrink-0 text-sm font-bold ${dias > DIAS_PARADA ? 'text-red-700' : 'text-slate-700'}`}>{plural(dias, 'dia', 'dias')}</span>
+                  </div>
+                  <div className="text-xs text-slate-600">{d.titulo}</div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <StatusDemandaBadge status={statusDemanda(d)} />
+                    <span className="text-xs text-slate-600"><Pessoa id={responsavelAtual(d)} /></span>
+                  </div>
+                  {sp && <div className={`mt-1 text-xs ${sp.estado === 'no_prazo' ? 'text-slate-600' : 'font-semibold text-red-700'}`}>Prazo · {sp.texto}</div>}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <div className="hidden overflow-x-auto sm:block">
+        <table className="w-full min-w-[560px] text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-5 py-2">Demanda</th>
-              <th className="px-3 py-2">Etapa atual</th>
+              <th className="hidden px-3 py-2 sm:table-cell">Etapa atual</th>
               <th className="px-3 py-2">Status</th>
               <th className="px-3 py-2">Com quem está</th>
               <th className="px-5 py-2 text-right">Parada há</th>
@@ -177,7 +200,7 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
                       <div className="text-xs text-slate-600">{d.titulo}</div>
                     </button>
                   </td>
-                  <td className="px-3 py-2.5 text-slate-700">{rotuloEtapa(e)}</td>
+                  <td className="hidden px-3 py-2.5 text-slate-700 sm:table-cell">{rotuloEtapa(e)}</td>
                   <td className="px-3 py-2.5">
                     <StatusDemandaBadge status={statusDemanda(d)} />
                     {prazo && sp && <div className={`mt-1 text-xs ${sp.estado === 'no_prazo' ? 'text-slate-600' : 'font-semibold text-red-700'}`}>Prazo {data(prazo)} · {sp.texto}</div>}
@@ -189,6 +212,7 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
             })}
           </tbody>
         </table>
+        </div>
       </section>
       {demandaResumo && <ResumoDemanda key={demandaResumo.id} d={demandaResumo} onFechar={() => setResumo(null)} />}
     </div>

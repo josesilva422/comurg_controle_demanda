@@ -96,7 +96,7 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
       {/* Documento */}
       <article className="cartao mt-4 overflow-hidden">
         <div className="faixa-comurg" />
-        <header className="border-b border-slate-200 px-6 py-5">
+        <header className="border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-verde-escuro">COMURG / Engenharia de Software / Proposta · {nomeFase(regra.fase)}</div>
@@ -109,7 +109,7 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
             </div>
           </div>
 
-          <dl className="mt-4 grid gap-3 rounded-md bg-slate-50 p-3 text-sm sm:grid-cols-4">
+          <dl className="mt-4 grid grid-cols-2 gap-3 rounded-md bg-slate-50 p-3 text-sm sm:grid-cols-4">
             <Cab rotulo="Demanda / sistema">{d.id} · {d.sistema}</Cab>
             <Cab rotulo="Versão do registro">{e.versao ? `v${e.versao}` : 'Rascunho'}</Cab>
             <Cab rotulo="Data">{dataHora(e.atualizadaEm ?? e.iniciadaEm)}</Cab>
@@ -137,12 +137,12 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
           </div>
         </header>
 
-        <div className="space-y-6 px-6 py-5">
+        <div className="space-y-6 px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> <span><strong>Atenção:</strong> {AVISO_SEGREDOS}</span>
           </div>
 
-          <h2 className="titulo-secao -mb-2">Registro e evidências</h2>
+          <h2 className="titulo-secao">Registro e evidências</h2>
           {defs.map((def) => (
             <Secao key={def.codigo} def={def} mostrarTitulo={ehConsolidada(e)} d={d} e={e} valores={valores} editavel={editavel} alterar={alterar} />
           ))}
@@ -174,7 +174,7 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
         </div>
 
         {/* Área de decisão */}
-        <section className="border-t-2 border-slate-200 bg-slate-50 px-6 py-5">
+        <section className="border-t-2 border-slate-200 bg-slate-50 px-4 py-4 sm:px-6 sm:py-5">
           <h2 className="titulo-secao">Decisão</h2>
           {e.decisao && e.status !== 'devolvida' ? (
             <div className="mt-2 grid gap-3 text-sm sm:grid-cols-3">

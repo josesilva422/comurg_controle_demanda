@@ -129,6 +129,8 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
 52. **Arrastar no quadro (Demandas → Quadro).** Os cards podem ser arrastados entre as colunas de fase, mas arrastar não pula o processo: soltar abre uma janela com a etapa atual. Para a **frente**: quem executa completa os campos e envia para aprovação (com o mesmo aviso de campos vazios); quem aprova vê o registro e aprova ou devolve; os demais veem com quem a etapa está. Para **trás**: só o aprovador, como **devolução** com motivo. A demanda muda de coluna quando a etapa é aprovada — a coluna continua sendo a fase da etapa atual. Demandas concluídas, canceladas ou com etapa ainda não liberada não são arrastáveis.
     Descartada: mover a demanda direto para a fase de destino — burlaria aprovações, segregação e auditoria.
 
+53. **Responsividade.** Abaixo de 640 px as tabelas largas viram listas de cartões (Painel, Demandas, etapas do detalhe, Prévia da trilha); tabelas de referência (Matriz RACI, catálogo do Processo) continuam rolando para o lado, com a coluna de etapa estreita e fixa. Abaixo de 768 px a barra lateral dá lugar a um cabeçalho com logotipo, ícones e o menu "Dados deste navegador". Em telas de toque o quadro mostra "Dar andamento" no card, porque o arrastar e soltar do navegador não funciona com o dedo. Conferido em 360, 375, 768, 1024 e 1366 px sem estouro de largura.
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

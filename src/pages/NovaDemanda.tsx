@@ -80,7 +80,7 @@ export default function NovaDemanda() {
         ))}
       </ol>
 
-      <div className="cartao p-6">
+      <div className="cartao p-4 sm:p-6">
         {passo === 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo rotulo="Título da demanda *" className="sm:col-span-2"><input className="campo" value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder="Ex.: Incluir filtro por período no relatório de ordens de serviço" />
@@ -348,7 +348,44 @@ function EditorTrilha({ tipoNome, trilha, padrao, personalizada, consolidado, re
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-md border border-slate-200">
+      {/* Celular: cartões com os mesmos botões; a partir de sm: tabela. */}
+      <ol className="space-y-2 sm:hidden">
+        {trilha.map((c, i) => {
+          const def = etapaDef(c)
+          const inst = instancia(c)
+          const r = inst && previa ? resolverAprovador(previa, inst) : undefined
+          const incluida = !padrao.includes(c)
+          return (
+            <li key={c} className={`rounded-md border p-2.5 ${incluida ? 'border-verde bg-verde-10/60' : 'border-slate-200'}`}>
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 w-5 shrink-0 text-right text-xs text-slate-400">{i + 1}</span>
+                <div className="min-w-0 flex-1 text-sm">
+                  <span className="font-semibold text-verde-escuro">PDSS-{c}</span> {def.nome}
+                  {incluida && <span className="ml-1 text-xs font-semibold text-verde-escuro">(incluída)</span>}
+                  {consolidado && ETAPAS_CONSOLIDADAS.includes(c) && <span className="ml-1 text-xs font-semibold text-azul">(consolidado)</span>}
+                  {!def.dispensavel && <span className="ml-1 rounded bg-red-50 px-1 text-[10px] font-bold text-red-800">Obrigatória</span>}
+                  <div className="text-xs text-slate-500">{nomeFase(def.fase)}</div>
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-600">
+                    {inst && <span>Executa: {nomePessoa(inst.responsavel)}</span>}
+                    {r && <span>Aprova: {nomePessoa(r.aprovador)}</span>}
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col">
+                  <button className="rounded p-1 text-slate-500 disabled:opacity-30" disabled={i === 0} onClick={() => mover(i, -1)} aria-label={`Mover PDSS-${c} para cima`}><ArrowUp className="h-4 w-4" /></button>
+                  <button className="rounded p-1 text-slate-500 disabled:opacity-30" disabled={i === trilha.length - 1} onClick={() => mover(i, 1)} aria-label={`Mover PDSS-${c} para baixo`}><ArrowDown className="h-4 w-4" /></button>
+                  <button className="rounded p-1 text-slate-500 hover:text-red-700" onClick={() => retirar(i)} aria-label={`Retirar PDSS-${c}`}><X className="h-4 w-4" /></button>
+                </div>
+              </div>
+            </li>
+          )
+        })}
+        {regularizacao.map((c) => (
+          <li key={`reg-${c}`} className="rounded-md border border-dashed border-laranja bg-orange-50/50 p-2.5 text-sm">
+            <span className="font-semibold text-verde-escuro">PDSS-{c}</span> {etapaDef(c).nome} <span className="text-xs font-semibold text-orange-700">(regularização retroativa, fixa)</span>
+          </li>
+        ))}
+      </ol>
+      <div className="hidden overflow-x-auto rounded-md border border-slate-200 sm:block">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Etapa</th><th className="px-3 py-2">Fase</th><th className="px-3 py-2">Execução</th><th className="px-3 py-2">Aprovação</th><th className="px-3 py-2 text-right">Editar</th></tr>

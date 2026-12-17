@@ -58,8 +58,8 @@ function Bloco({ titulo, icone, itens, acao, vazio }: { titulo: ReactNode; icone
             const dias = diasDesde(e.atualizadaEm ?? e.iniciadaEm)
             const r = resolverAprovador(d, e)
             return (
-              <Link key={e.id} to={`/demandas/${d.id}/etapas/${e.id}`} className="cartao flex flex-wrap items-center gap-4 p-4 transition hover:border-verde">
-                <div className="min-w-0 flex-1">
+              <Link key={e.id} to={`/demandas/${d.id}/etapas/${e.id}`} className="cartao flex flex-wrap items-center gap-x-4 gap-y-2 p-3 transition hover:border-verde sm:p-4">
+                <div className="min-w-0 flex-1 basis-full sm:basis-0">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-bold text-verde-escuro">{d.id}</span>
                     <StatusEtapaBadge status={statusVisual(d, e)} />
@@ -73,8 +73,8 @@ function Bloco({ titulo, icone, itens, acao, vazio }: { titulo: ReactNode; icone
                   <div className="text-sm text-slate-600">{d.titulo}</div>
                   {e.status === 'devolvida' && e.motivoDevolucao && <div className="mt-1 text-sm text-red-700">Devolvida: {e.motivoDevolucao}</div>}
                 </div>
-                <div className={`text-right text-sm ${dias > DIAS_PARADA ? 'font-bold text-red-700' : 'text-slate-500'}`}>há {plural(dias, 'dia', 'dias')}</div>
-                <span className="btn-primario">{acao} <ArrowRight className="h-4 w-4" /></span>
+                <div className={`text-sm sm:text-right ${dias > DIAS_PARADA ? 'font-bold text-red-700' : 'text-slate-500'}`}>há {plural(dias, 'dia', 'dias')}</div>
+                <span className="btn-primario ml-auto">{acao} <ArrowRight className="h-4 w-4" /></span>
               </Link>
             )
           })}

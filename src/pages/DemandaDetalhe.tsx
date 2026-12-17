@@ -65,7 +65,7 @@ export default function DemandaDetalhe() {
           </div>
         </div>
 
-        <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-6">
           <Item rotulo="Tipo">{nomeTipoDemanda(d)}</Item>
           <Item rotulo="Sistema">{d.sistema}</Item>
           <Item rotulo="Área solicitante">{d.areaSolicitante}</Item>
@@ -104,9 +104,9 @@ export default function DemandaDetalhe() {
       </section>
 
       <div className="mt-6 border-b border-slate-200">
-        <nav className="-mb-px flex gap-1">
+        <nav className="-mb-px flex gap-1 overflow-x-auto">
           {ABAS.map((a) => (
-            <button key={a} onClick={() => setAba(a)} className={`border-b-2 px-4 py-2 text-sm font-semibold ${aba === a ? 'border-verde text-verde-escuro' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+            <button key={a} onClick={() => setAba(a)} className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold sm:px-4 ${aba === a ? 'border-verde text-verde-escuro' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
               {a}
               {a === 'Anexos' && <span className="ml-1.5 text-xs text-slate-400">{d.anexos.length}</span>}
               {a === 'Auditoria' && <span className="ml-1.5 text-xs text-slate-400">{d.auditoria.length}</span>}
@@ -117,7 +117,33 @@ export default function DemandaDetalhe() {
 
       <div className="mt-4">
         {aba === 'Etapas' && (
-          <div className="cartao overflow-x-auto">
+          <>
+          {/* Celular: cartões; a partir de sm: tabela. */}
+          <ul className="space-y-2 sm:hidden">
+            {d.etapas.map((e) => {
+              const r = resolverAprovador(d, e)
+              const liberada = e.status !== 'nao_iniciada'
+              return (
+                <li key={e.id}>
+                  <Link to={`/demandas/${d.id}/etapas/${e.id}`} className={`cartao block p-3 ${e.id === atual?.id ? 'border-verde' : ''}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="text-sm"><span className="font-semibold text-verde-escuro">PDSS-{codigoEtapa(e)}</span> <span className="text-slate-800">{nomeEtapa(e)}</span>{e.regularizacao && <span className="ml-1 text-xs font-semibold text-orange-700">Retroativa</span>}</div>
+                      <StatusEtapaBadge status={statusVisual(d, e)} />
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">{nomeFase(regraDef(e).fase)}</div>
+                    {liberada && (
+                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                        <span>Executa: <Pessoa id={e.executor ?? e.responsavel} /></span>
+                        <span>Aprova: <Pessoa id={r.aprovador} /></span>
+                      </div>
+                    )}
+                    {e.decisao && <div className="mt-1 text-[11px] text-slate-500">Decisão em {dataHora(e.decisao.em)}</div>}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="cartao hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[900px] text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -153,6 +179,7 @@ export default function DemandaDetalhe() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {aba === 'Rastreabilidade' && (
