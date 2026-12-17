@@ -17,12 +17,14 @@ import {
   etapaDef,
   nomePessoa,
   podemCancelarDemanda,
+  raciAlteradaDe,
   tipoDemanda,
   type CampoDef,
   type ContextoRegra,
   type EtapaDef,
   type FaseId,
   type PessoaId,
+  type RaciEtapa,
 } from '../config/pdss'
 import type {
   Alerta,
@@ -98,8 +100,18 @@ export function contexto(d: Demanda): ContextoRegra {
   return { natureza: d.natureza, risco: d.risco, executores }
 }
 
+/**
+ * Quem pode preencher a etapa. Se a gestão alterou a RACI da etapa, valem os R da matriz
+ * (a revisão de código continua sem quem executou o plano de desenvolvimento, PDSS-06).
+ */
 export function executoresPermitidos(d: Demanda, e: EtapaInstancia): PessoaId[] {
-  return regraDef(e).executores(contexto(d))
+  const def = regraDef(e)
+  const ctx = contexto(d)
+  const alterada = raciAlteradaDe(def.codigo)
+  if (!alterada) return def.executores(ctx)
+  const autor = ctx.executores['06']
+  const lista = alterada.R.filter((p) => !(e.codigos.includes('07') && !ehConsolidada(e) && p === autor))
+  return lista.length ? lista : alterada.R
 }
 
 export interface AprovadorResolvido {
@@ -115,14 +127,21 @@ export function resolverAprovador(d: Demanda, e: EtapaInstancia, executor?: Pess
   const def = regraDef(e)
   const ctx = contexto(d)
   const exec = executor ?? e.executor ?? e.responsavel
-  const base = def.aprovadorBase(ctx, exec)
+  // Regra do processo escolhe o aprovador; se a gestão alterou a RACI, ele precisa estar entre os A.
+  const regra = def.aprovadorBase(ctx, exec)
+  const aprovadoresRaci = raciAlteradaDe(def.codigo)?.A
+  const base = !aprovadoresRaci || aprovadoresRaci.includes(regra) ? regra : aprovadoresRaci[0]
   const conflitos = new Set<PessoaId>([exec, ...(def.conflitos?.(ctx) ?? [])])
   if (!conflitos.has(base)) return { aprovador: base }
 
   const motivo =
     base === exec
       ? `${nomePessoa(base)} executou esta etapa e não pode aprovar o próprio registro.`
-      : `${nomePessoa(base)} desenvolveu a demanda (PDSS-06) e e, pelo PDSS-00, não aprova o desenvolvimento nem a publicação dessa entrega.`
+      : `${nomePessoa(base)} desenvolveu a demanda (PDSS-06) e, pelo PDSS-00, não aprova o desenvolvimento nem a publicação dessa entrega.`
+
+  // Com RACI alterada, outro A da matriz assume antes da cadeia de substitutos.
+  const outroA = aprovadoresRaci?.find((p) => !conflitos.has(p))
+  if (outroA) return { aprovador: outroA, substituicao: { original: base, motivo } }
 
   const fila = [...(SUBSTITUTOS[base] ?? [])]
   const vistos = new Set<PessoaId>([base])
@@ -752,6 +771,53 @@ export function criarModelo(dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'b
   if (c && (!c.titulo.trim() || !c.sistema.trim() || !c.areaSolicitante.trim() || !c.descricao.trim())) falhar('Preencha título, sistema, área solicitante e problema da demanda.')
   const cadastro = c && { ...c, consolidado: c.consolidado && c.risco === 'baixo', titulo: c.titulo.trim(), sistema: c.sistema.trim(), areaSolicitante: c.areaSolicitante.trim(), solicitanteNome: c.solicitanteNome.trim(), descricao: c.descricao.trim() }
   return { id: uid('md'), nome, descricao: dados.descricao.trim(), base: dados.base, trilha: [...dados.trilha], dados: cadastro, criadoPor: por, criadoEm: agora }
+}
+
+// ---------------------------------------------------------------------------
+// Matriz RACI editável
+// ---------------------------------------------------------------------------
+
+const LETRAS_RACI = ['R', 'A', 'C', 'I'] as const
+
+/** Erros que impedem salvar a matriz: toda etapa precisa de ao menos um R e um A. */
+export function validarRaci(matriz: Record<string, RaciEtapa>): string[] {
+  const erros: string[] = []
+  for (const [codigo, r] of Object.entries(matriz)) {
+    if (!r.R.length) erros.push(`PDSS-${codigo}: escolha ao menos um Responsável (R).`)
+    if (!r.A.length) erros.push(`PDSS-${codigo}: escolha ao menos um Aprovador (A).`)
+  }
+  return erros
+}
+
+/** Descreve, em texto, o que mudou na RACI de uma etapa (para o histórico). */
+export function descreverMudancaRaci(codigo: string, antes: RaciEtapa, depois: RaciEtapa): string | undefined {
+  const partes: string[] = []
+  for (const l of LETRAS_RACI) {
+    const a = antes[l] ?? []
+    const b = depois[l] ?? []
+    const mais = b.filter((p) => !a.includes(p)).map((p) => `+${nomePessoa(p)}`)
+    const menos = a.filter((p) => !b.includes(p)).map((p) => `−${nomePessoa(p)}`)
+    if (mais.length || menos.length) partes.push(`${l}: ${[...mais, ...menos].join(', ')}`)
+  }
+  return partes.length ? `PDSS-${codigo} — ${partes.join('; ')}` : undefined
+}
+
+const mesmaRaci = (a: RaciEtapa, b: RaciEtapa) =>
+  LETRAS_RACI.every((l) => [...(a[l] ?? [])].sort().join() === [...(b[l] ?? [])].sort().join())
+
+/**
+ * A partir da matriz editada (todas as etapas), guarda só o que difere do padrão do Kit
+ * e devolve a descrição das mudanças em relação à matriz em vigor.
+ */
+export function compararRaci(editada: Record<string, RaciEtapa>, emVigor: (codigo: string) => RaciEtapa) {
+  const alteracoes: Record<string, RaciEtapa> = {}
+  const mudancas: string[] = []
+  for (const [codigo, r] of Object.entries(editada)) {
+    if (!mesmaRaci(r, etapaDef(codigo).raci)) alteracoes[codigo] = r
+    const m = descreverMudancaRaci(codigo, emVigor(codigo), r)
+    if (m) mudancas.push(m)
+  }
+  return { alteracoes, mudancas }
 }
 
 export const formatarId = (ano: number, seq: number) => `DEM-${ano}-${String(seq).padStart(4, '0')}`

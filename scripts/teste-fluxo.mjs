@@ -245,6 +245,30 @@ console.log(`✓ Envio com todos os campos vazios recusado (${vaziasTestadas} et
   console.log('✓ Quadro: arrastar segue o fluxo e mostra o caminho')
 }
 
+// Matriz RACI editável: o motor passa a usar a matriz em vigor.
+{
+  const demo = seed.gerarDadosDemo()
+  const d4 = demo.demandas.find((d) => d.id === 'DEM-2026-0004') // PDSS-03 devolvida (Rodrigo executa, Vitor aprova)
+  const e03 = d4.etapas.find((e) => e.codigos.includes('03'))
+  ok(f.executoresPermitidos(d4, e03).join() === 'rodrigo', 'padrão: só Rodrigo preenche a 03')
+  cfg.definirRaciAlterada({ '03': { R: ['yuri'], A: ['abner'], C: ['solicitante'], I: [] } })
+  ok(f.executoresPermitidos(d4, e03).join() === 'yuri', 'RACI alterada: Yuri deveria preencher a 03')
+  ok(f.podePreencher(d4, e03, 'yuri') && !f.podePreencher(d4, e03, 'rodrigo'), 'permissão de preencher não seguiu a RACI')
+  ok(f.resolverAprovador(d4, e03, 'yuri').aprovador === 'abner', 'RACI alterada: Abner deveria aprovar a 03')
+  cfg.definirRaciAlterada({ '03': { R: ['vitor'], A: ['vitor'], C: [], I: [] } })
+  const seg = f.resolverAprovador(d4, e03, 'vitor')
+  ok(seg.aprovador === 'rodrigo' && seg.substituicao, 'segregação deveria continuar valendo com a RACI alterada')
+  cfg.definirRaciAlterada({ '03': { R: ['vitor', 'yuri'], A: ['vitor', 'abner'], C: [], I: [] } })
+  ok(f.resolverAprovador(d4, e03, 'vitor').aprovador === 'abner', 'com outro A na matriz, ele deveria assumir antes do substituto')
+  cfg.definirRaciAlterada({})
+  ok(f.executoresPermitidos(d4, e03).join() === 'rodrigo', 'restaurar padrão não voltou a RACI do Kit')
+  ok(f.validarRaci({ '03': { R: [], A: ['vitor'] } }).length === 1 && f.validarRaci({ '03': { R: ['x'], A: [] } }).length === 1, 'validação da RACI (R e A obrigatórios)')
+  const padrao03 = cfg.etapaDef('03').raci
+  const { alteracoes, mudancas } = f.compararRaci({ '03': { ...padrao03, R: ['yuri'] }, '04': cfg.etapaDef('04').raci }, cfg.raciDe)
+  ok(Object.keys(alteracoes).join() === '03' && mudancas[0].includes('+Yuri') && mudancas[0].includes('−Rodrigo'), `comparação da RACI errada: ${mudancas}`)
+  console.log('✓ Matriz RACI editável')
+}
+
 // Exportar / importar dados.
 {
   const demo = seed.gerarDadosDemo()

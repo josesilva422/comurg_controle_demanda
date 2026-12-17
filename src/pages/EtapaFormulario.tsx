@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowLeft, Ban, CheckCircle2, Lock, Printer, Send, Undo2, UserCheck, Users } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AVISO_SEGREDOS, SELO_TEXTO, nomeFase, nomePessoa, type EtapaDef } from '../config/pdss'
+import { AVISO_SEGREDOS, SELO_TEXTO, nomeFase, nomePessoa, raciAlteradaDe, raciDe, type EtapaDef } from '../config/pdss'
 import Anexos from '../components/Anexos'
 import { Modal, Pessoa, Selo, StatusEtapaBadge, Vazio } from '../components/comuns'
 import Rastreabilidade from '../components/Rastreabilidade'
@@ -130,6 +130,23 @@ function Formulario({ d, e }: { d: Demanda; e: EtapaInstancia }) {
               <div className="mt-2 text-xs"><Pessoa id={aprov.aprovador} /> {liberada ? '' : <span className="text-slate-500">(previsto)</span>}</div>
             </div>
           </div>
+          {(() => {
+            // Papéis da Matriz RACI em vigor para esta etapa (editável na tela Matriz RACI).
+            const r = raciDe(regra.codigo)
+            const alterada = !!raciAlteradaDe(regra.codigo)
+            return (
+              <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                <span className="font-bold uppercase tracking-wide text-slate-500">Matriz RACI</span>
+                {alterada && <Selo titulo="A gestão alterou a RACI desta etapa">Alterada pela gestão</Selo>}
+                {(['R', 'A', 'C', 'I'] as const).map((l) => (
+                  <span key={l} className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold">{{ R: 'Responsáveis', A: 'Aprovadores', C: 'Consultados', I: 'Informados' }[l]}:</span>
+                    {(r[l] ?? []).length ? (r[l] ?? []).map((p) => <Pessoa key={p} id={p} />) : <span className="text-slate-400">—</span>}
+                  </span>
+                ))}
+              </div>
+            )
+          })()}
 
           <div className="mt-3 rounded-md border-l-4 border-verde bg-verde-10 px-4 py-3">
             <div className="text-xs font-bold uppercase tracking-wide text-verde-escuro">Critério de conclusão</div>

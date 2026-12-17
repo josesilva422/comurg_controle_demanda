@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { PESSOAS, type FaseId, type PessoaId } from '../config/pdss'
+import { PESSOAS, PODEM_EDITAR_RACI, definirRaciAlterada, raciDe, type FaseId, type PessoaId, type RaciEtapa } from '../config/pdss'
 import { gerarBackup, lerBackup, repository, VERSAO_ESQUEMA, type Backup } from '../data/repository'
 import { gerarDadosDemo } from '../data/seed'
 import type { Anexo, Demanda, EstadoPersistido, LinhaRastreabilidade, ModeloDemanda, NovaDemandaInput } from '../data/types'
@@ -30,6 +30,8 @@ interface Estado extends EstadoPersistido {
   cancelar: (demandaId: string, justificativa: string) => boolean
   alertar: (demandaId: string, mensagem: string) => boolean
   marcarMetaQuadro: (demandaId: string, fase: FaseId) => void
+  salvarRaci: (matriz: Record<string, RaciEtapa>) => boolean
+  restaurarRaciPadrao: () => void
   salvarModelo: (dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'base' | 'trilha' | 'dados'>) => ModeloDemanda | null
   excluirModelo: (id: string) => void
   marcarAlertaLido: (demandaId: string, alertaId: string) => boolean
@@ -40,6 +42,7 @@ interface Estado extends EstadoPersistido {
 const inicial = (): EstadoPersistido => {
   const salvo = repository.carregar()
   if (salvo) {
+    definirRaciAlterada(salvo.raci)
     if (!PESSOAS.some((p) => p.id === salvo.usuarioAtual)) salvo.usuarioAtual = 'vitor'
     return salvo
   }
@@ -55,7 +58,8 @@ export const useStore = create<Estado>((set, get) => {
   const persistir = (parcial: Partial<EstadoPersistido>) => {
     set(parcial)
     const { sequencia, demandas, usuarioAtual } = get()
-    repository.salvar({ versaoEsquema: VERSAO_ESQUEMA, sequencia, demandas, usuarioAtual, modelos: get().modelos })
+    definirRaciAlterada(get().raci)
+    repository.salvar({ versaoEsquema: VERSAO_ESQUEMA, sequencia, demandas, usuarioAtual, modelos: get().modelos, raci: get().raci, historicoRaci: get().historicoRaci })
   }
 
   const substituir = (d: Demanda) => persistir({ demandas: get().demandas.map((x) => (x.id === d.id ? d : x)) })
@@ -87,7 +91,7 @@ export const useStore = create<Estado>((set, get) => {
 
     restaurarDemo: () => {
       const demo = gerarDadosDemo()
-      persistir({ ...demo, usuarioAtual: get().usuarioAtual })
+      persistir({ raci: {}, historicoRaci: [], ...demo, usuarioAtual: get().usuarioAtual })
       get().avisar('info', 'Dados de demonstração restaurados.')
     },
 
@@ -175,6 +179,38 @@ export const useStore = create<Estado>((set, get) => {
       get().avisar('info', `Modelo "${m.nome}" excluído. Demandas já registradas com ele não mudam.`)
     },
 
+    salvarRaci: (matriz) => {
+      const usuario = get().usuarioAtual
+      if (!PODEM_EDITAR_RACI.includes(usuario)) {
+        get().avisar('erro', 'Só Rafael, Regilson e Vitor podem editar a Matriz RACI.')
+        return false
+      }
+      const erros = fluxo.validarRaci(matriz)
+      if (erros.length) {
+        get().avisar('erro', erros[0])
+        return false
+      }
+      const { alteracoes, mudancas } = fluxo.compararRaci(matriz, raciDe)
+      if (!mudancas.length) {
+        get().avisar('info', 'Nenhuma alteração na matriz.')
+        return true
+      }
+      const registro = { id: fluxo.uid('rc'), em: agora(), por: usuario, mudancas }
+      persistir({ raci: alteracoes, historicoRaci: [...(get().historicoRaci ?? []), registro] })
+      get().avisar('sucesso', `Matriz RACI salva: ${mudancas.length} etapa(s) alterada(s). Vale a partir de agora para todas as demandas.`)
+      return true
+    },
+
+    restaurarRaciPadrao: () => {
+      const usuario = get().usuarioAtual
+      if (!PODEM_EDITAR_RACI.includes(usuario)) return
+      const atuais = Object.keys(get().raci ?? {})
+      if (!atuais.length) return
+      const registro = { id: fluxo.uid('rc'), em: agora(), por: usuario, mudancas: ['Matriz restaurada para o padrão do Kit PDSS: ' + atuais.map((c) => `PDSS-${c}`).join(', ')] }
+      persistir({ raci: {}, historicoRaci: [...(get().historicoRaci ?? []), registro] })
+      get().avisar('info', 'Matriz RACI restaurada para o padrão do Kit.')
+    },
+
     marcarMetaQuadro: (did, fase) => {
       const d = get().demanda(did)
       if (d) substituir(fluxo.marcarMetaQuadro(d, fase, get().usuarioAtual, agora()))
@@ -187,8 +223,8 @@ export const useStore = create<Estado>((set, get) => {
       executar(did, (d) => fluxo.marcarAlertaLido(d, aid, get().usuarioAtual, agora()), 'Alerta marcado como lido.'),
 
     exportar: () => {
-      const { versaoEsquema, sequencia, demandas, usuarioAtual, modelos } = get()
-      return gerarBackup({ versaoEsquema, sequencia, demandas, usuarioAtual, modelos })
+      const { versaoEsquema, sequencia, demandas, usuarioAtual, modelos, raci, historicoRaci } = get()
+      return gerarBackup({ versaoEsquema, sequencia, demandas, usuarioAtual, modelos, raci, historicoRaci })
     },
 
     importar: (texto) => {

@@ -134,6 +134,13 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
 54. **Quadro: mostrar o caminho.** Como quase toda fase tem mais de uma etapa, um arraste raramente muda o card de coluna — a demanda só muda quando chega a uma etapa da fase de destino. Por decisão do usuário (16/12/2026), em vez de mover o card direto (furaria aprovações), a janela do arraste mostra o **caminho até a fase de destino**: cada etapa que falta, quem preenche ou aprova e onde o card muda de coluna. Depois de enviar ou aprovar, o card guarda o destino (`metaQuadro`, só visual) e mostra **"→ A caminho da fase X · agora: aprovar/preencher PDSS-YY com Fulano · faltam N etapas"**, até chegar; um aviso diz o mesmo logo após a ação.
     Descartadas: mover o card direto marcando as etapas puladas como "Não aplicável"; encadear todas as etapas na mesma janela.
 
+55. **Matriz RACI editável e em vigor.** A tela Matriz RACI passa a ter "Editar matriz" (só Rafael, Regilson e Vitor — `PODEM_EDITAR_RACI`, proposta): em cada célula liga-se ou desliga-se R, A, C e I. Toda etapa precisa de ao menos um R e um A. O sistema usa a matriz em vigor:
+    - **R** = quem pode preencher a etapa (a PDSS-07 continua sem o autor da PDSS-06);
+    - **A** = quem pode aprovar: a regra do processo escolhe entre os A (ex.: Rafael para demanda técnica, Regilson para negócio); se a escolhida não estiver na matriz, vale o primeiro A. Ninguém aprova o próprio registro: outro A da matriz assume e, sem outro, a cadeia de substitutos;
+    - **C** e **I** aparecem no formulário de cada etapa ("Matriz RACI": responsáveis, aprovadores, consultados, informados, com o selo "Alterada pela gestão").
+    Só as etapas alteradas são guardadas (o resto segue o Kit). Cada salvamento entra num histórico (quem, quando, o que mudou), e "Restaurar padrão do Kit" volta tudo e também fica registrado. Vale na hora para todas as demandas, inclusive as em andamento; vai junto no exportar/importar; "Restaurar dados de demonstração" volta a matriz ao padrão.
+    Descartadas: editar os textos "Execução"/"Aprovação" do Kit (continuam como no documento) e notificar C/I por e-mail (sem backend).
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

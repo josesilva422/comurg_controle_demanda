@@ -122,6 +122,14 @@ export interface CampoDef {
 
 export type Selo = 'executor_proposto' | 'aprovador_proposto' | 'a_definir'
 
+/** Papéis RACI de uma etapa: R executa, A aprova, C é consultado, I é informado. */
+export interface RaciEtapa {
+  R: PessoaId[]
+  A: PessoaId[]
+  C?: PessoaId[]
+  I?: PessoaId[]
+}
+
 export interface EtapaDef {
   codigo: string
   nome: string
@@ -134,7 +142,7 @@ export interface EtapaDef {
   /** Como o MVP interpreta uma regra que o documento deixa em aberto. */
   notaMvp?: string
   /** RACI estático (para a matriz). */
-  raci: { R: PessoaId[]; A: PessoaId[]; C?: PessoaId[]; I?: PessoaId[] }
+  raci: RaciEtapa
   selos: Selo[]
   campos: CampoDef[]
   criterio: string
@@ -427,6 +435,26 @@ export const PODEM_CRIAR_MODELO: PessoaId[] = ['rafael', 'regilson', 'vitor']
 
 /** Prazo é destacado como "vencendo" quando faltam até N dias. */
 export const DIAS_ALERTA_PRAZO = 1
+
+// ---------------------------------------------------------------------------
+// Matriz RACI em vigor (padrão do Kit + alterações feitas pela gestão na tela RACI)
+// ---------------------------------------------------------------------------
+
+/** Quem pode editar a Matriz RACI na tela. Proposta do MVP: a gestão. */
+export const PODEM_EDITAR_RACI: PessoaId[] = ['rafael', 'regilson', 'vitor']
+
+/** Alterações da RACI em vigor, por código de etapa. Definidas pelo estado ao carregar/salvar. */
+let raciAlterada: Record<string, RaciEtapa> = {}
+
+export function definirRaciAlterada(alteracoes: Record<string, RaciEtapa> | undefined) {
+  raciAlterada = alteracoes ?? {}
+}
+
+/** Alteração da RACI para a etapa, se a gestão mudou o padrão. */
+export const raciAlteradaDe = (codigo: string): RaciEtapa | undefined => raciAlterada[codigo]
+
+/** RACI em vigor da etapa: a alterada, se houver, ou a padrão do Kit. */
+export const raciDe = (codigo: string): RaciEtapa => raciAlterada[codigo] ?? etapaDef(codigo).raci
 
 export const etapaDef = (codigo: string): EtapaDef => {
   const e = ETAPAS.find((x) => x.codigo === codigo)

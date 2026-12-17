@@ -1,4 +1,12 @@
-import type { FaseId, Natureza, PessoaId, Risco, TipoDemandaId } from '../config/pdss'
+import type { FaseId, Natureza, PessoaId, RaciEtapa, Risco, TipoDemandaId } from '../config/pdss'
+
+/** Registro de uma alteração da Matriz RACI. */
+export interface AlteracaoRaci {
+  id: string
+  em: string
+  por: PessoaId
+  mudancas: string[]
+}
 
 /** Tipo de demanda montado no cadastro, sobre um tipo-base do PDSS. */
 export interface TipoPersonalizado {
@@ -182,4 +190,8 @@ export interface EstadoPersistido {
   usuarioAtual: PessoaId
   /** Tipos de demanda recorrentes salvos (opcional: dados antigos não têm). */
   modelos?: ModeloDemanda[]
+  /** Alterações da Matriz RACI em relação ao padrão do Kit, por código de etapa. */
+  raci?: Record<string, RaciEtapa>
+  /** Histórico de alterações da Matriz RACI (só acréscimo). */
+  historicoRaci?: AlteracaoRaci[]
 }

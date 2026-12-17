@@ -140,6 +140,31 @@ test('Cancelar demanda (patrocinador)', async ({ page }) => {
   await expect(page.getByRole('link', { name: /etapa atual/ })).toHaveCount(0)
 })
 
+test('Matriz RACI editável: mudar o responsável muda quem preenche a etapa', async ({ page }) => {
+  await page.goto('./raci')
+  await page.getByRole('button', { name: 'Editar matriz' }).click()
+  await page.getByRole('button', { name: 'Responsável (executa): Rodrigo na PDSS-03' }).click()
+  await page.getByRole('button', { name: 'Responsável (executa): Yuri na PDSS-03' }).click()
+  await page.getByRole('button', { name: 'Salvar alterações' }).click()
+  await expect(page.getByText(/Matriz RACI salva: 1 etapa/)).toBeVisible()
+  await expect(page.getByText(/PDSS-03 — R: \+Yuri, −Rodrigo/)).toBeVisible()
+
+  await verComo(page, 'yuri')
+  await page.goto('./demandas/DEM-2026-0004')
+  await page.getByRole('link', { name: /etapa atual/ }).click()
+  await expect(page.getByText('Alterada pela gestão')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Enviar para aprovação' })).toBeVisible()
+
+  await verComo(page, 'rodrigo')
+  await expect(page.getByRole('button', { name: 'Enviar para aprovação' })).toHaveCount(0)
+})
+
+test('Matriz RACI: só a gestão edita', async ({ page }) => {
+  await verComo(page, 'yuri')
+  await page.goto('./raci')
+  await expect(page.getByRole('button', { name: 'Editar matriz' })).toBeDisabled()
+})
+
 test('Impressão abre no layout do documento', async ({ page }) => {
   await page.goto('./demandas/DEM-2026-0001')
   await page.getByRole('link', { name: /etapa atual/ }).click()

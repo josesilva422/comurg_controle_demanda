@@ -101,6 +101,7 @@ src/
 | `PRAZO_REGULARIZACAO_DIAS_UTEIS`, `DIAS_PARADA`, `DIAS_ALERTA_PRAZO` | Prazos (5 dias úteis; parada após 5 dias; "vencendo" a 1 dia do fim) |
 | `podemCancelarDemanda()` | Quem pode cancelar uma demanda (proposta: o patrocinador) |
 | `PERFIS_VISAO_GERAL` | Perfis que abrem o Painel na visão geral (Rafael, Regilson, Vitor) |
+| `PODEM_EDITAR_RACI`, `raciDe()`, `raciAlteradaDe()`, `definirRaciAlterada()` | Matriz RACI em vigor: padrão do Kit + alterações salvas pela gestão (o estado chama `definirRaciAlterada` ao carregar e salvar) |
 | `PODEM_CRIAR_MODELO` | Quem salva e exclui tipos de demanda recorrentes (modelos) |
 | `PODEM_ENVIAR_ALERTA`, `INTERVALO_MINIMO_ALERTA_HORAS` | Quem envia alerta de cobrança e o intervalo mínimo entre alertas (24 h) |
 | `RISCOS`, `SELO_TEXTO`, `AVISO_SEGREDOS`, `VERSAO_PDSS` | Listas e textos fixos |
@@ -257,6 +258,7 @@ Ao aprovar ou dispensar, `liberarProxima` abre a próxima etapa da trilha. Quand
 | Alerta de cobrança: só demanda parada ou com prazo vencendo/vencido, só gestão, nunca para si, intervalo mínimo | `regraAlerta`, `enviarAlerta`, `marcarAlertaLido` |
 | Tipo personalizado: modelo recorrente (só gestão, nome único, fluxo válido) ou pontual; nome exibido no lugar do tipo do PDSS | `criarModelo`, `nomeTipoDemanda`, `tipoPersonalizado` |
 | Quadro: arrastar para a frente trata a etapa atual (enviar/aprovar); para trás só devolve; nada pula aprovação | `movimentoQuadro`, `acaoNoQuadro`, `caminhoAteFase`, `metaPendente`, `marcarMetaQuadro` |
+| RACI em vigor: R decide quem preenche; A limita quem aprova (a regra escolhe entre os A; segregação mantida) | `executoresPermitidos`, `resolverAprovador`, `validarRaci`, `compararRaci` |
 | Auditoria só de acréscimo em toda ação | `evento` (interno) |
 
 ### Ações (todas puras)

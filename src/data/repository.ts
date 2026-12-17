@@ -68,5 +68,5 @@ export function lerBackup(texto: string): EstadoPersistido {
     if (!d || typeof d.id !== 'string' || !Array.isArray(d.etapas) || !Array.isArray(d.auditoria)) throw new Error('Cópia com demanda em formato inválido.')
   }
   const modelos = Array.isArray(b.modelos) ? b.modelos : []
-  return { versaoEsquema: b.versaoEsquema, sequencia: b.sequencia, demandas: b.demandas, usuarioAtual: b.usuarioAtual ?? 'vitor', modelos }
+  return { versaoEsquema: b.versaoEsquema, sequencia: b.sequencia, demandas: b.demandas, usuarioAtual: b.usuarioAtual ?? 'vitor', modelos, raci: b.raci ?? {}, historicoRaci: Array.isArray(b.historicoRaci) ? b.historicoRaci : [] }
 }
