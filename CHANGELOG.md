@@ -8,6 +8,9 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 - **Resumo da demanda no Painel**: em "Paradas há mais tempo", clicar na demanda abre uma janela com etapa atual, responsável, dias parada, prazo e últimas movimentações.
 - **Alerta ao responsável** (proposta): Rafael, Regilson e Vitor podem cobrar quem está com uma demanda parada há mais de 5 dias ou com prazo vencendo/vencido. O alerta aparece em "Minhas pendências" do destinatário até ser marcado como lido e fica na auditoria (decisão 48).
 
+### Alterado
+- Exemplos dos campos da Nova demanda e do cancelamento passam a ser de demandas de tecnologia (melhoria no site, alteração de tela, inclusão de função, correção de erro).
+
 ## [0.6.0] — 2026-12-16
 
 ### Adicionado

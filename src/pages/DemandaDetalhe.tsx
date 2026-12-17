@@ -203,7 +203,7 @@ export default function DemandaDetalhe() {
         <p className="text-sm text-slate-700">A demanda deixa de seguir a trilha: nenhuma etapa poderá ser preenchida ou decidida. O histórico e a auditoria são mantidos.</p>
         <label className="mt-3 block text-sm">
           <span className="font-semibold text-slate-700">Justificativa (obrigatória)</span>
-          <textarea autoFocus className="campo mt-1" rows={4} value={justificativa} onChange={(ev) => setJustificativa(ev.target.value)} placeholder="Ex.: demanda não priorizada; atendida por outro sistema." />
+          <textarea autoFocus className="campo mt-1" rows={4} value={justificativa} onChange={(ev) => setJustificativa(ev.target.value)} placeholder="Ex.: melhoria já atendida na versão 2.4 do portal; função substituída por outro sistema; não priorizada neste ano." />
         </label>
         <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500"><Selo titulo="O kit PDSS não prevê cancelamento">Proposta</Selo> Pode cancelar: o patrocinador da demanda (aprovador das etapas 01 e 02).</p>
       </Modal>

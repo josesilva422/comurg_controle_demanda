@@ -63,17 +63,19 @@ export default function NovaDemanda() {
       <div className="cartao p-6">
         {passo === 0 && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo rotulo="Título da demanda *" className="sm:col-span-2"><input className="campo" value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder="Ex.: Controle de empréstimo de ferramentas" /></Campo>
-            <Campo rotulo="Sistema *"><input className="campo" value={f.sistema} onChange={(e) => set('sistema', e.target.value)} placeholder="Ex.: Almoxarifado" /></Campo>
-            <Campo rotulo="Área solicitante *"><input className="campo" value={f.areaSolicitante} onChange={(e) => set('areaSolicitante', e.target.value)} placeholder="Ex.: Diretoria Operacional" /></Campo>
-            <Campo rotulo="Solicitante (opcional)"><input className="campo" value={f.solicitanteNome} onChange={(e) => set('solicitanteNome', e.target.value)} placeholder="Ex.: Gerência de Frota" /></Campo>
+            <Campo rotulo="Título da demanda *" className="sm:col-span-2"><input className="campo" value={f.titulo} onChange={(e) => set('titulo', e.target.value)} placeholder="Ex.: Incluir filtro por período no relatório de ordens de serviço" />
+              <span className="mt-1 block text-xs text-slate-500">Outros exemplos: melhoria na página de serviços do site; alteração no formulário de cadastro de veículos; incluir função de exportar para Excel; corrigir erro no login do portal.</span>
+            </Campo>
+            <Campo rotulo="Sistema *"><input className="campo" value={f.sistema} onChange={(e) => set('sistema', e.target.value)} placeholder="Ex.: Portal de Serviços" /></Campo>
+            <Campo rotulo="Área solicitante *"><input className="campo" value={f.areaSolicitante} onChange={(e) => set('areaSolicitante', e.target.value)} placeholder="Ex.: Assessoria de Comunicação" /></Campo>
+            <Campo rotulo="Solicitante (opcional)"><input className="campo" value={f.solicitanteNome} onChange={(e) => set('solicitanteNome', e.target.value)} placeholder="Ex.: Gerência de Manutenção Urbana" /></Campo>
             <Campo rotulo="Natureza (define o aprovador das etapas 01 e 02)">
               <select className="campo" value={f.natureza} onChange={(e) => set('natureza', e.target.value as NovaDemandaInput['natureza'])}>
                 <option value="negocio">Área de negócio — aprova Regilson</option>
                 <option value="tecnica">Técnica / executiva (GTE) — aprova Rafael</option>
               </select>
             </Campo>
-            <Campo rotulo="Problema atual *" className="sm:col-span-2"><textarea className="campo" rows={3} value={f.descricao} onChange={(e) => set('descricao', e.target.value)} /></Campo>
+            <Campo rotulo="Problema atual *" className="sm:col-span-2"><textarea className="campo" rows={3} value={f.descricao} onChange={(e) => set('descricao', e.target.value)} placeholder="Ex.: Hoje o relatório não permite filtrar por período e a equipe exporta tudo para planilha. Queremos incluir o filtro e a opção de exportar o resultado." /></Campo>
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <input type="checkbox" className="accent-verde" checked={f.dadosPessoais} onChange={(e) => set('dadosPessoais', e.target.checked)} />
               Envolve dados pessoais
