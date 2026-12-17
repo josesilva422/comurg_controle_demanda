@@ -114,6 +114,12 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
     O alerta é simulado: aparece em "Minhas pendências" do destinatário (conta no número do menu) até ser marcado como lido, e o envio e a leitura vão para a auditoria. E-mail fica para a versão com backend. O alerta não muda a contagem de "parada há N dias", que segue a última movimentação da etapa.
     Descartada: qualquer pessoa poder alertar (viraria ruído) e alerta automático (sem backend não há como agendar).
 
+49. **Ver fluxo e tipos de demanda criados pela equipe (proposta).** No passo "Tipo de demanda", cada card tem "Ver fluxo", que abre as etapas na ordem com fase, execução e aprovação — os números do card são esse fluxo. Um card "Criar novo tipo de demanda" abre um cadastro com nome, descrição, fluxo de partida (um dos 7 tipos do PDSS) e edição das etapas (mesmas regras da trilha personalizada: 10 e 11 não saem, 11 antes da 13). Duas formas de uso:
+    - **Recorrente**: salva como modelo, que aparece como card nas próximas demandas e na tela Processo. Só Rafael, Regilson e Vitor (`PODEM_CRIAR_MODELO`) salvam ou excluem modelos; excluir não altera demandas já registradas.
+    - **Pontual**: vale só para a demanda em registro; nada fica salvo.
+    Nos dois casos a demanda guarda o nome do tipo (`tipoPersonalizado`), que aparece nas telas no lugar do nome do PDSS, e a auditoria registra o tipo usado e o tipo do PDSS de base, que continua definindo as regras (ex.: regularização da emergência). Os modelos vão junto no exportar/importar. Os dados de demonstração trazem um modelo de exemplo ("Melhoria no site institucional").
+    Descartada: tipo novo sem fluxo de base — as regras do motor (regularização, obrigatoriedades) dependem de um tipo do PDSS.
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

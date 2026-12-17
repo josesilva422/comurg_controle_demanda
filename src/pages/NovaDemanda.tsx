@@ -1,10 +1,12 @@
-import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Plus, RotateCcw, X } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AVISO_SEGREDOS, ETAPAS, ETAPAS_CONSOLIDADAS, RISCOS, SELO_TEXTO, TIPOS_DEMANDA, etapaDef, nomeFase, nomePessoa, tipoDemanda } from '../config/pdss'
 import { CabecalhoPagina, Pessoa, Selo, TrilhaCodigos } from '../components/comuns'
-import type { Demanda, NovaDemandaInput } from '../data/types'
-import { codigoEtapa, criarDemanda, nomeEtapa, regraDef, resolverAprovador, trilhaIgual, validarTrilha } from '../lib/fluxo'
+import FluxoModal from '../components/FluxoModal'
+import NovoTipoModal from '../components/NovoTipoModal'
+import type { Demanda, ModeloDemanda, NovaDemandaInput, TipoPersonalizado } from '../data/types'
+import { codigoEtapa, criarDemanda, nomeEtapa, nomeTipoDemanda, podeCriarModelo, regraDef, resolverAprovador, trilhaIgual, validarTrilha } from '../lib/fluxo'
 import { useStore } from '../store/useStore'
 
 const PASSOS = ['Dados básicos', 'Tipo de demanda', 'Risco', 'Prévia da trilha', 'Confirmar']
@@ -26,9 +28,21 @@ export default function NovaDemanda() {
   const trilha = trilhaEditada ?? padrao
   const personalizada = !trilhaIgual(trilha, padrao)
   const validacao = validarTrilha(f.tipo, trilha)
-  const escolherTipo = (t: NovaDemandaInput['tipo']) => { set('tipo', t); setTrilhaEditada(null) }
+  // Tipo personalizado: de um modelo recorrente salvo ou montado agora (pontual).
+  const [tipoPers, setTipoPers] = useState<TipoPersonalizado | null>(null)
+  const modelos = useStore((s) => s.modelos) ?? []
+  const excluirModelo = useStore((s) => s.excluirModelo)
+  const [fluxoAberto, setFluxoAberto] = useState<{ titulo: string; descricao?: string; trilha: string[]; regularizacao?: string[]; modelo?: ModeloDemanda } | null>(null)
+  const [criandoTipo, setCriandoTipo] = useState(false)
+  const escolherTipo = (t: NovaDemandaInput['tipo']) => { set('tipo', t); setTrilhaEditada(null); setTipoPers(null) }
+  const usarTipo = (base: NovaDemandaInput['tipo'], trilhaTipo: string[], tipo: TipoPersonalizado) => {
+    set('tipo', base)
+    setTrilhaEditada(trilhaTipo)
+    setTipoPers(tipo)
+  }
+  const escolherModelo = (m: ModeloDemanda) => usarTipo(m.base, m.trilha, { nome: m.nome, descricao: m.descricao, recorrente: true, modeloId: m.id })
 
-  const entrada: NovaDemandaInput = { ...f, consolidado: f.consolidado && f.risco === 'baixo', trilhaPersonalizada: personalizada ? trilha : undefined }
+  const entrada: NovaDemandaInput = { ...f, consolidado: f.consolidado && f.risco === 'baixo', trilhaPersonalizada: personalizada ? trilha : undefined, tipoPersonalizado: tipoPers ?? undefined }
   const previa = useMemo(
     () => (trilha.length ? criarDemanda(entrada, 'PRÉVIA', usuario, new Date().toISOString()) : null),
     [JSON.stringify(entrada), usuario],
@@ -85,13 +99,85 @@ export default function NovaDemanda() {
         )}
 
         {passo === 1 && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {TIPOS_DEMANDA.map((t) => (
-              <Escolha key={t.id} ativo={f.tipo === t.id} onClick={() => escolherTipo(t.id)} titulo={t.nome}>
-                <p>{t.descricao}</p>
-                <p className="mt-2 font-mono text-[11px] text-slate-500"><TrilhaCodigos trilha={t.trilha} regularizacao={t.regularizacao} /></p>
-              </Escolha>
-            ))}
+          <div>
+            <p className="mb-3 text-sm text-slate-600">
+              Os números de cada tipo são o <strong>fluxo</strong>: as etapas do PDSS (documentos) por onde a demanda passa, na ordem. Use <strong>Ver fluxo</strong> para ver o nome de cada etapa, quem executa e quem aprova.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {TIPOS_DEMANDA.map((t) => (
+                <Escolha
+                  key={t.id}
+                  ativo={f.tipo === t.id && !tipoPers}
+                  onClick={() => escolherTipo(t.id)}
+                  titulo={t.nome}
+                  acao={<BotaoVerFluxo onClick={() => setFluxoAberto({ titulo: t.nome, descricao: t.descricao, trilha: t.trilha, regularizacao: t.regularizacao })} />}
+                >
+                  <p>{t.descricao}</p>
+                  <p className="mt-2 font-mono text-[11px] text-slate-500"><TrilhaCodigos trilha={t.trilha} regularizacao={t.regularizacao} /></p>
+                </Escolha>
+              ))}
+              {modelos.map((m) => (
+                <Escolha
+                  key={m.id}
+                  ativo={tipoPers?.modeloId === m.id}
+                  onClick={() => escolherModelo(m)}
+                  titulo={m.nome}
+                  acao={<BotaoVerFluxo onClick={() => setFluxoAberto({ titulo: m.nome, descricao: m.descricao, trilha: m.trilha, regularizacao: tipoDemanda(m.base).regularizacao, modelo: m })} />}
+                >
+                  <p className="mb-1"><span className="rounded border border-azul/40 bg-azul/10 px-1.5 py-0.5 text-[11px] font-bold text-azul">Modelo recorrente</span> <span className="text-xs text-slate-500">sobre {tipoDemanda(m.base).nome} · por {nomePessoa(m.criadoPor)}</span></p>
+                  <p>{m.descricao}</p>
+                  <p className="mt-2 font-mono text-[11px] text-slate-500"><TrilhaCodigos trilha={m.trilha} regularizacao={tipoDemanda(m.base).regularizacao} /></p>
+                </Escolha>
+              ))}
+              {tipoPers && !tipoPers.recorrente && (
+                <Escolha
+                  ativo
+                  onClick={() => undefined}
+                  titulo={tipoPers.nome}
+                  acao={<BotaoVerFluxo onClick={() => setFluxoAberto({ titulo: tipoPers.nome, descricao: tipoPers.descricao, trilha, regularizacao: tipoDemanda(f.tipo).regularizacao })} />}
+                >
+                  <p className="mb-1"><span className="rounded border border-ouro bg-amber-50 px-1.5 py-0.5 text-[11px] font-bold text-amber-800">Pontual — só esta demanda</span> <span className="text-xs text-slate-500">sobre {tipoDemanda(f.tipo).nome}</span></p>
+                  {tipoPers.descricao && <p>{tipoPers.descricao}</p>}
+                  <p className="mt-2 font-mono text-[11px] text-slate-500"><TrilhaCodigos trilha={trilha} regularizacao={tipoDemanda(f.tipo).regularizacao} /></p>
+                </Escolha>
+              )}
+              <button
+                type="button"
+                onClick={() => setCriandoTipo(true)}
+                className="flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300 p-4 text-sm text-slate-600 transition hover:border-verde hover:bg-verde-10 hover:text-verde-escuro"
+              >
+                <Plus className="h-6 w-6" />
+                <span className="font-bold">Criar novo tipo de demanda</span>
+                <span className="text-center text-xs">Nome e fluxo próprios, a partir de um fluxo existente. Recorrente (salvo) ou pontual (só esta demanda).</span>
+              </button>
+            </div>
+            {fluxoAberto && (
+              <FluxoModal
+                titulo={fluxoAberto.titulo}
+                descricao={fluxoAberto.descricao}
+                trilha={fluxoAberto.trilha}
+                regularizacao={fluxoAberto.regularizacao}
+                onFechar={() => setFluxoAberto(null)}
+                rodape={fluxoAberto.modelo && podeCriarModelo(usuario) && (
+                  <button
+                    className="btn-secundario mr-auto text-red-700"
+                    onClick={() => {
+                      if (tipoPers?.modeloId === fluxoAberto.modelo!.id) escolherTipo(fluxoAberto.modelo!.base)
+                      excluirModelo(fluxoAberto.modelo!.id)
+                      setFluxoAberto(null)
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" /> Excluir modelo
+                  </button>
+                )}
+              />
+            )}
+            {criandoTipo && (
+              <NovoTipoModal
+                onFechar={() => setCriandoTipo(false)}
+                onUsar={(t) => { usarTipo(t.base, t.trilha, t.tipo); setCriandoTipo(false) }}
+              />
+            )}
           </div>
         )}
 
@@ -114,7 +200,7 @@ export default function NovaDemanda() {
 
         {passo === 3 && (
           <EditorTrilha
-            tipoNome={tipoDemanda(f.tipo).nome}
+            tipoNome={nomeTipoDemanda({ tipo: f.tipo, tipoPersonalizado: tipoPers ?? undefined })}
             trilha={trilha}
             padrao={padrao}
             personalizada={personalizada}
@@ -133,7 +219,7 @@ export default function NovaDemanda() {
             <Resumo rotulo="Sistema">{f.sistema}</Resumo>
             <Resumo rotulo="Área solicitante">{f.areaSolicitante}</Resumo>
             <Resumo rotulo="Natureza">{f.natureza === 'negocio' ? 'Área de negócio (Regilson)' : 'Técnica / executiva (Rafael)'}</Resumo>
-            <Resumo rotulo="Tipo">{tipoDemanda(f.tipo).nome}</Resumo>
+            <Resumo rotulo="Tipo">{nomeTipoDemanda({ tipo: f.tipo, tipoPersonalizado: tipoPers ?? undefined })}{tipoPers && ` (${tipoPers.recorrente ? 'modelo recorrente' : 'pontual'}, sobre ${tipoDemanda(f.tipo).nome})`}</Resumo>
             <Resumo rotulo="Risco">{RISCOS.find((r) => r.id === f.risco)!.nome}{previa.consolidado && ' — registro consolidado'}</Resumo>
             <Resumo rotulo="Dados pessoais">{f.dadosPessoais ? 'Sim' : 'Não'}</Resumo>
             <Resumo rotulo="Primeira etapa">PDSS-{codigoEtapa(previa.etapas[0])} {nomeEtapa(previa.etapas[0])} — com {nomePessoa(previa.etapas[0].responsavel)}</Resumo>
@@ -158,11 +244,22 @@ function Campo({ rotulo, children, className = '' }: { rotulo: string; children:
   return <label className={`block text-sm ${className}`}><span className="mb-1 block font-semibold text-slate-700">{rotulo}</span>{children}</label>
 }
 
-function Escolha({ ativo, onClick, titulo, children }: { ativo: boolean; onClick: () => void; titulo: string; children: ReactNode }) {
+function Escolha({ ativo, onClick, titulo, children, acao }: { ativo: boolean; onClick: () => void; titulo: string; children: ReactNode; acao?: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={`rounded-lg border-2 p-4 text-left text-sm text-slate-600 transition ${ativo ? 'border-verde bg-verde-10' : 'border-slate-200 hover:border-slate-300'}`}>
-      <div className="mb-1 flex items-center justify-between font-bold text-slate-900">{titulo}{ativo && <Check className="h-4 w-4 text-verde" />}</div>
-      {children}
+    <div className="relative">
+      <button type="button" onClick={onClick} className={`h-full w-full rounded-lg border-2 p-4 text-left text-sm text-slate-600 transition ${ativo ? 'border-verde bg-verde-10' : 'border-slate-200 hover:border-slate-300'}`}>
+        <div className={`mb-1 flex items-center gap-2 font-bold text-slate-900 ${acao ? 'pr-20' : ''}`}>{ativo && <Check className="h-4 w-4 shrink-0 text-verde" />}{titulo}</div>
+        {children}
+      </button>
+      {acao && <div className="absolute right-2 top-2">{acao}</div>}
+    </div>
+  )
+}
+
+function BotaoVerFluxo({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="rounded px-1.5 py-0.5 text-xs font-semibold text-verde-escuro underline decoration-dotted underline-offset-2 hover:bg-verde-10">
+      Ver fluxo
     </button>
   )
 }

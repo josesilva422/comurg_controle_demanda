@@ -1,5 +1,26 @@
 import type { Natureza, PessoaId, Risco, TipoDemandaId } from '../config/pdss'
 
+/** Tipo de demanda montado no cadastro, sobre um tipo-base do PDSS. */
+export interface TipoPersonalizado {
+  nome: string
+  descricao: string
+  /** Recorrente = veio de um modelo salvo; pontual = só desta demanda. */
+  recorrente: boolean
+  modeloId?: string
+}
+
+/** Modelo recorrente de tipo de demanda: nome e fluxo próprios, salvos para reutilizar. */
+export interface ModeloDemanda {
+  id: string
+  nome: string
+  descricao: string
+  /** Tipo do PDSS em que o modelo se baseia (define regras como regularização). */
+  base: TipoDemandaId
+  trilha: string[]
+  criadoPor: PessoaId
+  criadoEm: string
+}
+
 export type StatusEtapa =
   | 'nao_iniciada'
   | 'em_preenchimento'
@@ -104,6 +125,7 @@ export interface Demanda {
   consolidado: boolean
   dadosPessoais: boolean
   trilhaPersonalizada?: string[]
+  tipoPersonalizado?: TipoPersonalizado
   vinculadaA?: string
   criadaEm: string
   criadaPor: PessoaId
@@ -128,6 +150,8 @@ export interface NovaDemandaInput {
   tipo: TipoDemandaId
   /** Sequência de etapas escolhida no cadastro, quando difere da trilha padrão do tipo. */
   trilhaPersonalizada?: string[]
+  /** Nome e descrição do tipo, quando montado no cadastro (pontual) ou vindo de um modelo. */
+  tipoPersonalizado?: TipoPersonalizado
   risco: Risco
   consolidado: boolean
   dadosPessoais: boolean
@@ -139,4 +163,6 @@ export interface EstadoPersistido {
   sequencia: number
   demandas: Demanda[]
   usuarioAtual: PessoaId
+  /** Tipos de demanda recorrentes salvos (opcional: dados antigos não têm). */
+  modelos?: ModeloDemanda[]
 }

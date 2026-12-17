@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { PESSOAS, type PessoaId } from '../config/pdss'
 import { gerarBackup, lerBackup, repository, VERSAO_ESQUEMA, type Backup } from '../data/repository'
 import { gerarDadosDemo } from '../data/seed'
-import type { Anexo, Demanda, EstadoPersistido, LinhaRastreabilidade, NovaDemandaInput } from '../data/types'
+import type { Anexo, Demanda, EstadoPersistido, LinhaRastreabilidade, ModeloDemanda, NovaDemandaInput } from '../data/types'
 import * as fluxo from '../lib/fluxo'
 
 export interface Aviso {
@@ -29,6 +29,8 @@ interface Estado extends EstadoPersistido {
   salvarRastreabilidade: (demandaId: string, linhas: LinhaRastreabilidade[]) => boolean
   cancelar: (demandaId: string, justificativa: string) => boolean
   alertar: (demandaId: string, mensagem: string) => boolean
+  salvarModelo: (dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'base' | 'trilha'>) => ModeloDemanda | null
+  excluirModelo: (id: string) => void
   marcarAlertaLido: (demandaId: string, alertaId: string) => boolean
   exportar: () => Backup
   importar: (texto: string) => boolean
@@ -52,7 +54,7 @@ export const useStore = create<Estado>((set, get) => {
   const persistir = (parcial: Partial<EstadoPersistido>) => {
     set(parcial)
     const { sequencia, demandas, usuarioAtual } = get()
-    repository.salvar({ versaoEsquema: VERSAO_ESQUEMA, sequencia, demandas, usuarioAtual })
+    repository.salvar({ versaoEsquema: VERSAO_ESQUEMA, sequencia, demandas, usuarioAtual, modelos: get().modelos })
   }
 
   const substituir = (d: Demanda) => persistir({ demandas: get().demandas.map((x) => (x.id === d.id ? d : x)) })
@@ -149,6 +151,29 @@ export const useStore = create<Estado>((set, get) => {
     cancelar: (did, justificativa) =>
       executar(did, (d) => fluxo.cancelarDemanda(d, get().usuarioAtual, agora(), justificativa), 'Demanda cancelada.'),
 
+    salvarModelo: (dados) => {
+      try {
+        const m = fluxo.criarModelo(dados, get().usuarioAtual, agora(), get().modelos ?? [])
+        persistir({ modelos: [...(get().modelos ?? []), m] })
+        get().avisar('sucesso', `Tipo "${m.nome}" salvo como modelo recorrente.`)
+        return m
+      } catch (e) {
+        get().avisar('erro', e instanceof Error ? e.message : String(e))
+        return null
+      }
+    },
+
+    excluirModelo: (id) => {
+      const m = (get().modelos ?? []).find((x) => x.id === id)
+      if (!m) return
+      if (!fluxo.podeCriarModelo(get().usuarioAtual)) {
+        get().avisar('erro', 'Só a gestão pode excluir tipos recorrentes.')
+        return
+      }
+      persistir({ modelos: (get().modelos ?? []).filter((x) => x.id !== id) })
+      get().avisar('info', `Modelo "${m.nome}" excluído. Demandas já registradas com ele não mudam.`)
+    },
+
     alertar: (did, mensagem) =>
       executar(did, (d) => fluxo.enviarAlerta(d, get().usuarioAtual, agora(), mensagem), 'Alerta enviado.'),
 
@@ -156,8 +181,8 @@ export const useStore = create<Estado>((set, get) => {
       executar(did, (d) => fluxo.marcarAlertaLido(d, aid, get().usuarioAtual, agora()), 'Alerta marcado como lido.'),
 
     exportar: () => {
-      const { versaoEsquema, sequencia, demandas, usuarioAtual } = get()
-      return gerarBackup({ versaoEsquema, sequencia, demandas, usuarioAtual })
+      const { versaoEsquema, sequencia, demandas, usuarioAtual, modelos } = get()
+      return gerarBackup({ versaoEsquema, sequencia, demandas, usuarioAtual, modelos })
     },
 
     importar: (texto) => {

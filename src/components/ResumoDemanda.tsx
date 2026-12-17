@@ -1,9 +1,9 @@
 import { BellRing, ExternalLink } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { INTERVALO_MINIMO_ALERTA_HORAS, nomePessoa, tipoDemanda } from '../config/pdss'
+import { INTERVALO_MINIMO_ALERTA_HORAS, nomePessoa } from '../config/pdss'
 import type { Demanda } from '../data/types'
-import { diasParada, etapaAtual, mensagemAlertaPadrao, prazoRegularizacao, regraAlerta, responsavelAtual, rotuloEtapa, situacaoRegularizacao, statusDemanda } from '../lib/fluxo'
+import { diasParada, etapaAtual, mensagemAlertaPadrao, nomeTipoDemanda, prazoRegularizacao, regraAlerta, responsavelAtual, rotuloEtapa, situacaoRegularizacao, statusDemanda } from '../lib/fluxo'
 import { data, dataHora, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
 import { Modal, Pessoa, Selo, StatusDemandaBadge, TagRisco } from './comuns'
@@ -37,7 +37,7 @@ export default function ResumoDemanda({ d, onFechar }: { d: Demanda; onFechar: (
       <div className="flex flex-wrap items-center gap-2">
         <StatusDemandaBadge status={statusDemanda(d)} />
         <TagRisco risco={d.risco} />
-        <span className="text-xs text-slate-500">{tipoDemanda(d.tipo).nome}</span>
+        <span className="text-xs text-slate-500">{nomeTipoDemanda(d)}</span>
       </div>
       <h3 className="mt-1.5 text-lg font-extrabold leading-snug text-slate-900">{d.titulo}</h3>
       <p className="text-sm text-slate-600">{d.sistema} · {d.areaSolicitante}</p>

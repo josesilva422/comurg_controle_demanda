@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ETAPAS, FASES, PESSOAS, PRAZO_REGULARIZACAO_DIAS_UTEIS, SELO_TEXTO, TIPOS_DEMANDA, nomeFase } from '../config/pdss'
+import { ETAPAS, FASES, PESSOAS, PRAZO_REGULARIZACAO_DIAS_UTEIS, SELO_TEXTO, TIPOS_DEMANDA, nomeFase, tipoDemanda } from '../config/pdss'
+import { useStore } from '../store/useStore'
 import { CabecalhoPagina, Selo, TrilhaCodigos } from '../components/comuns'
 
 const DECISOES_PENDENTES: { tema: string; situacao: string }[] = [
@@ -14,11 +15,13 @@ const DECISOES_PENDENTES: { tema: string; situacao: string }[] = [
   { tema: 'Retenção', situacao: 'Prazo de retenção de backups e registros não definido.' },
   { tema: 'Prazos de exceção', situacao: `Regularização de emergência: o MVP usa ${PRAZO_REGULARIZACAO_DIAS_UTEIS} dias úteis como proposta.` },
   { tema: 'Dispensa das etapas 10 e 11', situacao: 'Proposta de ajuste: Segurança e Autorização de publicação não podem ser marcadas como "Não aplicável".' },
+  { tema: 'Tipos de demanda criados pela equipe', situacao: 'Proposta do MVP: a gestão salva tipos recorrentes (nome e fluxo próprios, sobre um tipo do PDSS); qualquer pessoa monta um tipo pontual só para a demanda que registra. Etapas 10 e 11 continuam obrigatórias.' },
   { tema: 'Cancelamento de demanda', situacao: 'O kit não prevê encerrar uma demanda recusada. Proposta do MVP: o patrocinador (aprovador da 01/02) cancela com justificativa, registrada na auditoria.' },
   { tema: 'Substitutos além de Vitor → Rodrigo', situacao: 'O MVP propõe Rodrigo → Vitor, TI Comurg → Vitor e Rafael ↔ Regilson para a segregação.' },
 ]
 
 export default function Processo() {
+  const modelos = useStore((s) => s.modelos) ?? []
   return (
     <div className="mx-auto max-w-5xl">
       <CabecalhoPagina titulo="PDSS-00 — Processo de Desenvolvimento e Sustentação de Software" subtitulo="Página de referência. PDSS v0.1 — minuta para validação." />
@@ -83,6 +86,12 @@ export default function Processo() {
                 <tr key={t.id}>
                   <td className="px-3 py-2 font-semibold">{t.nome}</td>
                   <td className="px-3 py-2 font-mono text-xs"><TrilhaCodigos trilha={t.trilha} regularizacao={t.regularizacao} classeRegularizacao="text-orange-700" /></td>
+                </tr>
+              ))}
+              {modelos.map((m) => (
+                <tr key={m.id} className="bg-azul/5">
+                  <td className="px-3 py-2 font-semibold">{m.nome} <span className="ml-1 rounded border border-azul/40 bg-white px-1 text-[10px] font-bold text-azul">MODELO RECORRENTE</span><div className="text-xs font-normal text-slate-500">sobre {tipoDemanda(m.base).nome}</div></td>
+                  <td className="px-3 py-2 font-mono text-xs"><TrilhaCodigos trilha={m.trilha} regularizacao={tipoDemanda(m.base).regularizacao} classeRegularizacao="text-orange-700" /></td>
                 </tr>
               ))}
             </tbody>

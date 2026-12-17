@@ -1,8 +1,8 @@
 import { ArrowLeft, Printer } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { COLUNAS_RASTREABILIDADE, VERSAO_PDSS, nomePessoa, tipoDemanda } from '../config/pdss'
-import { codigoEtapa, defsDaEtapa, nomeEtapa, regraDef, resolverAprovador, statusVisual } from '../lib/fluxo'
+import { COLUNAS_RASTREABILIDADE, VERSAO_PDSS, nomePessoa } from '../config/pdss'
+import { codigoEtapa, defsDaEtapa, nomeEtapa, nomeTipoDemanda, regraDef, resolverAprovador, statusVisual } from '../lib/fluxo'
 import { STATUS_ETAPA, dataHora } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
@@ -39,7 +39,7 @@ export default function EtapaImpressao() {
 
         <Tabela>
           <Linha rotulo="Demanda / sistema">{d.id} — {d.titulo} ({d.sistema})</Linha>
-          <Linha rotulo="Tipo de demanda">{tipoDemanda(d.tipo).nome} · Risco: {d.risco}{d.trilhaPersonalizada ? ' · Trilha personalizada' : ''}</Linha>
+          <Linha rotulo="Tipo de demanda">{nomeTipoDemanda(d)} · Risco: {d.risco}{d.trilhaPersonalizada ? ' · Trilha personalizada' : ''}</Linha>
           <Linha rotulo="Versão">{e.versao ? `v${e.versao}` : 'Rascunho'}</Linha>
           <Linha rotulo="Data">{dataHora(e.atualizadaEm ?? e.iniciadaEm)}</Linha>
           <Linha rotulo="Responsável pelo registro">{nomePessoa(e.executor ?? e.responsavel)}</Linha>

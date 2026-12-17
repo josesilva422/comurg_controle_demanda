@@ -418,6 +418,13 @@ export const PERFIS_VISAO_GERAL: PessoaId[] = ['rafael', 'regilson', 'vitor']
 export const PODEM_ENVIAR_ALERTA: PessoaId[] = ['rafael', 'regilson', 'vitor']
 export const INTERVALO_MINIMO_ALERTA_HORAS = 24
 
+/**
+ * Quem pode salvar um tipo de demanda "recorrente" (modelo reutilizável com nome e fluxo
+ * próprios). Proposta do MVP: a gestão. Qualquer pessoa pode montar um tipo "pontual",
+ * que vale só para a demanda que está registrando.
+ */
+export const PODEM_CRIAR_MODELO: PessoaId[] = ['rafael', 'regilson', 'vitor']
+
 /** Prazo é destacado como "vencendo" quando faltam até N dias. */
 export const DIAS_ALERTA_PRAZO = 1
 

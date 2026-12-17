@@ -101,6 +101,7 @@ src/
 | `PRAZO_REGULARIZACAO_DIAS_UTEIS`, `DIAS_PARADA`, `DIAS_ALERTA_PRAZO` | Prazos (5 dias úteis; parada após 5 dias; "vencendo" a 1 dia do fim) |
 | `podemCancelarDemanda()` | Quem pode cancelar uma demanda (proposta: o patrocinador) |
 | `PERFIS_VISAO_GERAL` | Perfis que abrem o Painel na visão geral (Rafael, Regilson, Vitor) |
+| `PODEM_CRIAR_MODELO` | Quem salva e exclui tipos de demanda recorrentes (modelos) |
 | `PODEM_ENVIAR_ALERTA`, `INTERVALO_MINIMO_ALERTA_HORAS` | Quem envia alerta de cobrança e o intervalo mínimo entre alertas (24 h) |
 | `RISCOS`, `SELO_TEXTO`, `AVISO_SEGREDOS`, `VERSAO_PDSS` | Listas e textos fixos |
 
@@ -211,7 +212,7 @@ classDiagram
 - Status de etapa: `nao_iniciada`, `em_preenchimento`, `aguardando_aprovacao`, `aprovada`, `devolvida`, `nao_aplicavel`, `bloqueada` (este só para exibição).
 - Status da demanda é **derivado** (não armazenado): `cancelada` (se houver `cancelamento`), `em_andamento`, `aguardando_aprovacao`, `devolvida`, `regularizacao_pendente`, `concluida`. Demanda cancelada não tem etapa atual; `primeiraAberta` indica onde ela parou.
 
-O estado salvo (`EstadoPersistido`) é `{ versaoEsquema, sequencia, demandas, usuarioAtual }`.
+O estado salvo (`EstadoPersistido`) é `{ versaoEsquema, sequencia, demandas, usuarioAtual, modelos }`. `modelos` guarda os tipos de demanda recorrentes (`ModeloDemanda`: nome, descrição, tipo-base, trilha); a demanda guarda `tipoPersonalizado` (nome, descrição, recorrente ou pontual).
 
 ## 6. Motor do fluxo (`src/lib/fluxo.ts`)
 
@@ -254,6 +255,7 @@ Ao aprovar ou dispensar, `liberarProxima` abre a próxima etapa da trilha. Quand
 | Prazo no prazo / vencendo / vencido (dias de calendário) | `situacaoPrazo`, `situacaoRegularizacao` |
 | Painel por perfil: "Minhas demandas" = registrou, já agiu, está com a pendência ou pode executar/aprovar a etapa atual | `demandaEnvolve` |
 | Alerta de cobrança: só demanda parada ou com prazo vencendo/vencido, só gestão, nunca para si, intervalo mínimo | `regraAlerta`, `enviarAlerta`, `marcarAlertaLido` |
+| Tipo personalizado: modelo recorrente (só gestão, nome único, fluxo válido) ou pontual; nome exibido no lugar do tipo do PDSS | `criarModelo`, `nomeTipoDemanda`, `tipoPersonalizado` |
 | Auditoria só de acréscimo em toda ação | `evento` (interno) |
 
 ### Ações (todas puras)
@@ -276,11 +278,11 @@ Cada ação recebe a demanda, **clona** (`structuredClone`), aplica a regra, reg
 | `/demandas/:id` | Detalhe: cabeçalho, linha do tempo, abas Etapas/Rastreabilidade/Anexos/Auditoria | `pages/DemandaDetalhe.tsx` |
 | `/demandas/:id/etapas/:etapaId` | Formulário da etapa e área de decisão | `pages/EtapaFormulario.tsx` |
 | `/demandas/:id/etapas/:etapaId/imprimir` | Versão de impressão (sem menu), layout do documento PDSS | `pages/EtapaImpressao.tsx` |
-| `/nova` | Assistente: dados → tipo → risco → prévia/edição da trilha → confirmar | `pages/NovaDemanda.tsx` |
+| `/nova` | Assistente: dados → tipo (com "Ver fluxo", modelos salvos e "Criar novo tipo") → risco → prévia/edição da trilha → confirmar | `pages/NovaDemanda.tsx` |
 | `/processo` | PDSS-00: objetivo, governança, fases, trilhas, catálogo, decisões pendentes | `pages/Processo.tsx` |
 | `/raci` | Matriz RACI gerada da configuração | `pages/Raci.tsx` |
 
-Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `ResumoDemanda` (janela de resumo e alerta do Painel), `LinhaDoTempo`, `Anexos` (simulados), `Rastreabilidade` (tabela da 19) e `comuns.tsx` (selos, badges, avatar, modal, avisos, `TrilhaCodigos`).
+Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `ResumoDemanda` (janela de resumo e alerta do Painel), `FluxoModal` (etapas de um fluxo), `NovoTipoModal` (cadastro de tipo recorrente/pontual), `LinhaDoTempo`, `Anexos` (simulados), `Rastreabilidade` (tabela da 19) e `comuns.tsx` (selos, badges, avatar, modal, avisos, `TrilhaCodigos`).
 
 ## 8. Persistência
 
@@ -323,6 +325,7 @@ A classe `Roteiro` cria cada demanda e executa as ações do próprio motor com 
 - exportar e importar: ida e volta igual, e arquivos inválidos recusados;
 - painel por perfil: quem está envolvido em cada demanda;
 - alertas: quem pode enviar, para quem vai, intervalo mínimo, leitura;
+- tipos personalizados: quem salva modelo, nome repetido, fluxo inválido, tipo pontual na auditoria, modelos no backup;
 - dados de demonstração cobrem os estados esperados.
 
 Não há testes de interface automatizados; as telas são conferidas manualmente.

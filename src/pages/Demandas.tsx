@@ -1,10 +1,10 @@
 import { KanbanSquare, Plus, Search, Table2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { DIAS_PARADA, nomePessoa, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, tipoDemanda, type PessoaId } from '../config/pdss'
+import { DIAS_PARADA, nomePessoa, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, type PessoaId } from '../config/pdss'
 import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, TagRisco, Vazio } from '../components/comuns'
 import type { Demanda, StatusDemanda } from '../data/types'
-import { demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
+import { demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, nomeTipoDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
 import { STATUS_DEMANDA, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
@@ -123,7 +123,7 @@ function Tabela({ demandas }: { demandas: Demanda[] }) {
                   <Link to={`/demandas/${d.id}`} className="font-semibold text-verde-escuro hover:underline">{d.id}</Link>
                   <div className="max-w-xs truncate text-xs text-slate-600" title={d.titulo}>{d.titulo}</div>
                 </td>
-                <td className="px-3 py-2.5 text-slate-700">{tipoDemanda(d.tipo).nome}</td>
+                <td className="px-3 py-2.5 text-slate-700">{nomeTipoDemanda(d)}</td>
                 <td className="px-3 py-2.5"><TagRisco risco={d.risco} /></td>
                 <td className="px-3 py-2.5 text-xs text-slate-700">{e ? rotuloEtapa(e) : '—'}</td>
                 <td className="px-3 py-2.5">
@@ -184,7 +184,7 @@ function CartaoKanban({ d }: { d: Demanda }) {
         <TagRisco risco={d.risco} />
       </div>
       <div className="mt-1 text-sm font-semibold leading-snug text-slate-900">{d.titulo}</div>
-      <div className="mt-1 text-xs text-slate-500">{tipoDemanda(d.tipo).nome}</div>
+      <div className="mt-1 text-xs text-slate-500">{nomeTipoDemanda(d)}</div>
       {e && <div className="mt-2 text-xs text-slate-700">{rotuloEtapa(e)}</div>}
       <div className="mt-2 flex items-center justify-between gap-2">
         <StatusDemandaBadge status={st} />

@@ -6,6 +6,7 @@ import {
   APROVADOR_FALLBACK,
   DIAS_ALERTA_PRAZO,
   INTERVALO_MINIMO_ALERTA_HORAS,
+  PODEM_CRIAR_MODELO,
   PODEM_ENVIAR_ALERTA,
   CAMPOS_PREENCHIDOS_NO_REGISTRO,
   DIAS_PARADA,
@@ -29,6 +30,7 @@ import type {
   Demanda,
   EtapaInstancia,
   LinhaRastreabilidade,
+  ModeloDemanda,
   NovaDemandaInput,
   StatusDemanda,
   StatusEtapa,
@@ -392,7 +394,7 @@ export function criarDemanda(input: NovaDemandaInput, id: string, por: PessoaId,
   }
   evento(
     d, por, agora, 'Demanda registrada', undefined,
-    `Tipo: ${tipoDemanda(d.tipo).nome}. Risco: ${d.risco}.${d.consolidado ? ' Registro consolidado.' : ''}`,
+    `Tipo: ${nomeTipoDemanda(d)}${d.tipoPersonalizado ? ` (${d.tipoPersonalizado.recorrente ? 'modelo recorrente' : 'tipo pontual'}, sobre ${tipoDemanda(d.tipo).nome})` : ''}. Risco: ${d.risco}.${d.consolidado ? ' Registro consolidado.' : ''}`,
   )
   if (d.trilhaPersonalizada) evento(d, por, agora, 'Trilha personalizada', undefined, descreverPersonalizacao(d.tipo, d.trilhaPersonalizada))
   liberarProxima(d, por, agora, por)
@@ -647,6 +649,26 @@ export function marcarAlertaLido(orig: Demanda, alertaId: string, por: PessoaId,
     evento(d, por, agora, 'Alerta lido', undefined, `Alerta de ${nomePessoa(a.por)} de ${new Date(a.em).toLocaleDateString('pt-BR')}.`)
   }
   return d
+}
+
+// ---------------------------------------------------------------------------
+// Tipos personalizados e modelos recorrentes
+// ---------------------------------------------------------------------------
+
+/** Nome do tipo exibido nas telas: o personalizado, se houver, ou o do PDSS. */
+export const nomeTipoDemanda = (d: Pick<Demanda, 'tipo' | 'tipoPersonalizado'>): string => d.tipoPersonalizado?.nome ?? tipoDemanda(d.tipo).nome
+
+export const podeCriarModelo = (p: PessoaId) => PODEM_CRIAR_MODELO.includes(p)
+
+/** Valida e cria um modelo recorrente de tipo de demanda. */
+export function criarModelo(dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'base' | 'trilha'>, por: PessoaId, agora: string, existentes: ModeloDemanda[] = []): ModeloDemanda {
+  if (!podeCriarModelo(por)) falhar(`Só ${PODEM_CRIAR_MODELO.map((p) => nomePessoa(p)).join(', ')} podem salvar tipos recorrentes.`)
+  const nome = dados.nome.trim()
+  if (!nome) falhar('Informe o nome do tipo de demanda.')
+  if (existentes.some((m) => m.nome.toLowerCase() === nome.toLowerCase())) falhar(`Já existe um modelo chamado "${nome}".`)
+  const v = validarTrilha(dados.base, dados.trilha)
+  if (v.erros.length) falhar(v.erros[0])
+  return { id: uid('md'), nome, descricao: dados.descricao.trim(), base: dados.base, trilha: [...dados.trilha], criadoPor: por, criadoEm: agora }
 }
 
 export const formatarId = (ano: number, seq: number) => `DEM-${ano}-${String(seq).padStart(4, '0')}`

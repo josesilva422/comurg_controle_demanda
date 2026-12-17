@@ -6,10 +6,7 @@ import Anexos from '../components/Anexos'
 import { Modal, Pessoa, Selo, StatusDemandaBadge, StatusEtapaBadge, TagRisco, Vazio } from '../components/comuns'
 import LinhaDoTempo from '../components/LinhaDoTempo'
 import Rastreabilidade from '../components/Rastreabilidade'
-import {
-  codigoEtapa, deRegularizacao, estaAtiva, etapaAtual, nomeEtapa, podePreencher, prazoRegularizacao, primeiraAberta, quemPodeCancelar,
-  regraDef, resolverAprovador, responsavelAtual, situacaoRegularizacao, statusDemanda, statusVisual,
-} from '../lib/fluxo'
+import { codigoEtapa, deRegularizacao, estaAtiva, etapaAtual, nomeEtapa, nomeTipoDemanda, podePreencher, prazoRegularizacao, primeiraAberta, quemPodeCancelar, regraDef, resolverAprovador, responsavelAtual, situacaoRegularizacao, statusDemanda, statusVisual } from '../lib/fluxo'
 import { data, dataHora } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
@@ -47,6 +44,7 @@ export default function DemandaDetalhe() {
               <span className="text-sm font-bold text-verde-escuro">{d.id}</span>
               <StatusDemandaBadge status={st} />
               <TagRisco risco={d.risco} />
+              {d.tipoPersonalizado && <span title={`Sobre o fluxo de ${tipoDemanda(d.tipo).nome}`} className="rounded border border-azul/40 bg-azul/10 px-1.5 py-0.5 text-xs font-semibold text-azul">{d.tipoPersonalizado.recorrente ? 'Modelo recorrente' : 'Tipo pontual'}</span>}
               {d.trilhaPersonalizada && <span title={`Padrão do tipo: ${tipoDemanda(d.tipo).trilha.join(' → ')}`} className="rounded border border-ouro bg-amber-50 px-1.5 py-0.5 text-xs font-semibold text-amber-800">Trilha personalizada</span>}
               {d.consolidado && <span className="rounded border border-azul/40 bg-azul/10 px-1.5 py-0.5 text-xs font-semibold text-azul">Registro consolidado</span>}
               {d.tipo === 'emergencia' && <span className="inline-flex items-center gap-1 rounded border border-red-300 bg-red-50 px-1.5 py-0.5 text-xs font-bold text-red-800"><Siren className="h-3 w-3" /> Emergência</span>}
@@ -68,7 +66,7 @@ export default function DemandaDetalhe() {
         </div>
 
         <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
-          <Item rotulo="Tipo">{tipoDemanda(d.tipo).nome}</Item>
+          <Item rotulo="Tipo">{nomeTipoDemanda(d)}</Item>
           <Item rotulo="Sistema">{d.sistema}</Item>
           <Item rotulo="Área solicitante">{d.areaSolicitante}</Item>
           <Item rotulo="Etapa atual">{atual ? `PDSS-${codigoEtapa(atual)} · ${nomeEtapa(atual)}` : d.cancelamento ? (parouEm ? `Cancelada na PDSS-${codigoEtapa(parouEm)}` : 'Cancelada') : 'Concluída'}</Item>
@@ -101,7 +99,7 @@ export default function DemandaDetalhe() {
       </section>
 
       <section className="cartao mt-4 p-5">
-        <h2 className="titulo-secao mb-3">Trilha — {tipoDemanda(d.tipo).nome}</h2>
+        <h2 className="titulo-secao mb-3">Trilha — {nomeTipoDemanda(d)}</h2>
         <LinhaDoTempo d={d} atualId={atual?.id} />
       </section>
 

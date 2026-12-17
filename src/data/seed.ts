@@ -21,7 +21,7 @@ import {
   uid,
 } from '../lib/fluxo'
 import { VERSAO_ESQUEMA } from './repository'
-import type { Demanda, EstadoPersistido, LinhaRastreabilidade, NovaDemandaInput } from './types'
+import type { Demanda, EstadoPersistido, LinhaRastreabilidade, ModeloDemanda, NovaDemandaInput } from './types'
 
 const ANO = 2026
 
@@ -382,6 +382,17 @@ export function gerarDadosDemo(): EstadoPersistido {
   r8.ciclo('vitor').envia('rodrigo', {}, 2)
   demandas.push(r8.d)
 
-  return { versaoEsquema: VERSAO_ESQUEMA, sequencia: 8, demandas, usuarioAtual: 'vitor' }
+  // Modelo recorrente de exemplo: melhorias pequenas no site, sobre o fluxo de evolução.
+  const modelos: ModeloDemanda[] = [{
+    id: 'md-melhoria-site',
+    nome: 'Melhoria no site institucional',
+    descricao: 'Ajustes de conteúdo, páginas e funções simples do site, com teste, segurança e publicação.',
+    base: 'evolucao',
+    trilha: ['01', '17', '03', '06', '07', '08', '09', '10', '11', '13'],
+    criadoPor: 'vitor',
+    criadoEm: new Date(Date.now() - 30 * DIA_MS).toISOString(),
+  }]
+
+  return { versaoEsquema: VERSAO_ESQUEMA, sequencia: 8, demandas, usuarioAtual: 'vitor', modelos }
 }
 

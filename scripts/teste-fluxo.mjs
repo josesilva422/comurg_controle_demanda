@@ -202,6 +202,25 @@ console.log(`✓ Envio com todos os campos vazios recusado (${vaziasTestadas} et
   console.log('✓ Alertas de cobrança')
 }
 
+// Tipos personalizados: modelo recorrente (só gestão, fluxo válido) e tipo pontual.
+{
+  const trilha = ['01', '17', '03', '06', '07', '08', '09', '10', '11', '13']
+  const quando = new Date().toISOString()
+  const m = f.criarModelo({ nome: 'Melhoria no site', descricao: 'x', base: 'evolucao', trilha }, 'vitor', quando)
+  ok(m.id && m.base === 'evolucao', 'modelo recorrente não foi criado')
+  deveFalhar(() => f.criarModelo({ nome: 'Outro', descricao: '', base: 'evolucao', trilha }, 'yuri', quando), 'Yuri salvou tipo recorrente')
+  deveFalhar(() => f.criarModelo({ nome: 'melhoria NO site', descricao: '', base: 'evolucao', trilha }, 'vitor', quando, [m]), 'modelo com nome repetido')
+  deveFalhar(() => f.criarModelo({ nome: 'Sem segurança', descricao: '', base: 'evolucao', trilha: trilha.filter((c) => c !== '10') }, 'vitor', quando), 'modelo sem a etapa 10 obrigatória')
+  deveFalhar(() => f.criarModelo({ nome: '   ', descricao: '', base: 'evolucao', trilha }, 'vitor', quando), 'modelo sem nome')
+  const { d } = percorrer('evolucao', { trilhaPersonalizada: trilha, tipoPersonalizado: { nome: 'Inclusão de função', descricao: '', recorrente: false } })
+  ok(f.nomeTipoDemanda(d) === 'Inclusão de função', 'nome do tipo pontual não aparece')
+  ok(d.auditoria[0].comentario.includes('tipo pontual'), 'auditoria não registra o tipo pontual')
+  const demo = seed.gerarDadosDemo()
+  ok(demo.modelos?.length === 1, 'demonstração deveria trazer um modelo recorrente')
+  ok(repo.lerBackup(JSON.stringify(repo.gerarBackup(demo))).modelos.length === 1, 'backup não leva os modelos')
+  console.log('✓ Tipos personalizados (recorrente e pontual)')
+}
+
 // Exportar / importar dados.
 {
   const demo = seed.gerarDadosDemo()
