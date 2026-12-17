@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões no estilo [SemVer](https://semver.org/lang/pt-BR/). Os números de decisão citados estão no [DECISOES.md](DECISOES.md).
 
+## [0.7.0] — 2026-12-17
+
+### Adicionado
+- **Resumo da demanda no Painel**: em "Paradas há mais tempo", clicar na demanda abre uma janela com etapa atual, responsável, dias parada, prazo e últimas movimentações.
+- **Alerta ao responsável** (proposta): Rafael, Regilson e Vitor podem cobrar quem está com uma demanda parada há mais de 5 dias ou com prazo vencendo/vencido. O alerta aparece em "Minhas pendências" do destinatário até ser marcado como lido e fica na auditoria (decisão 48).
+
 ## [0.6.0] — 2026-12-16
 
 ### Adicionado
@@ -77,7 +83,8 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 - Teste de fumaça do motor (`npm run teste:fluxo`).
 - `README.md` e `DECISOES.md`.
 
-[0.6.0]: https://github.com/josesilva422/comurg_controle_demanda/compare/7199909...main
+[0.7.0]: https://github.com/josesilva422/comurg_controle_demanda/compare/4a5912d...main
+[0.6.0]: https://github.com/josesilva422/comurg_controle_demanda/compare/7199909...4a5912d
 [0.5.0]: https://github.com/josesilva422/comurg_controle_demanda/commit/7199909
 [0.4.0]: https://github.com/josesilva422/comurg_controle_demanda/commit/cb0665d
 [0.3.0]: https://github.com/josesilva422/comurg_controle_demanda/commit/3207847

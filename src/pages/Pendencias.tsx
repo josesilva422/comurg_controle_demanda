@@ -1,21 +1,44 @@
-import { ArrowRight, FilePen, Stamp } from 'lucide-react'
+import { ArrowRight, BellRing, Check, FilePen, Stamp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { DIAS_PARADA, pessoa } from '../config/pdss'
+import { DIAS_PARADA, nomePessoa, pessoa } from '../config/pdss'
 import { CabecalhoPagina, StatusEtapaBadge, Vazio } from '../components/comuns'
 import { diasDesde, resolverAprovador, rotuloEtapa, situacaoPrazo, statusVisual } from '../lib/fluxo'
 import { usePendencias, type Pendencia } from '../lib/pendencias'
-import { data, plural } from '../lib/ui'
+import { data, dataHora, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
 export default function Pendencias() {
   const usuario = useStore((s) => s.usuarioAtual)
-  const { preencher, aprovar } = usePendencias(usuario)
+  const { preencher, aprovar, alertas } = usePendencias(usuario)
+  const marcarLido = useStore((s) => s.marcarAlertaLido)
   const p = pessoa(usuario)
 
   return (
     <div className="mx-auto max-w-5xl">
       <CabecalhoPagina titulo="Minhas pendências" subtitulo={<>Visualizando como <strong>{p.nome}</strong> — {p.papel}. Troque a pessoa no seletor do topo.</>} />
+
+      {alertas.length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-2 flex items-center gap-2 font-bold text-slate-900"><BellRing className="h-5 w-5 text-laranja" /> Alertas recebidos <span className="text-sm font-normal text-slate-500">({alertas.length})</span></h2>
+          <div className="space-y-2">
+            {alertas.map(({ demanda: d, alerta: a }) => (
+              <div key={a.id} className="cartao border-l-4 border-l-laranja p-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <span className="font-bold text-verde-escuro">{d.id}</span>
+                  <span>de <strong className="text-slate-700">{nomePessoa(a.por)}</strong> em {dataHora(a.em)}</span>
+                  {a.etapa && <span>· {a.etapa}</span>}
+                </div>
+                <p className="mt-1 text-sm text-slate-800">{a.mensagem}</p>
+                <div className="mt-2 flex flex-wrap justify-end gap-2">
+                  <button className="btn-secundario py-1.5" onClick={() => marcarLido(d.id, a.id)}><Check className="h-4 w-4" /> Marcar como lido</button>
+                  <Link to={`/demandas/${d.id}`} className="btn-primario py-1.5">Abrir demanda <ArrowRight className="h-4 w-4" /></Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Bloco titulo="Para aprovar" icone={<Stamp className="h-5 w-5 text-amber-600" />} itens={aprovar} acao="Decidir" vazio="Nenhuma etapa aguardando sua aprovação." />
       <Bloco titulo="Para preencher" icone={<FilePen className="h-5 w-5 text-azul" />} itens={preencher} acao="Preencher" vazio="Nenhuma etapa para você preencher agora." />

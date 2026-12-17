@@ -47,16 +47,16 @@ export function Pessoa({ id, vazio = '—' }: { id?: PessoaId; vazio?: string })
   )
 }
 
-export function Modal({ titulo, aberto, onFechar, children, rodape }: { titulo: string; aberto: boolean; onFechar: () => void; children: ReactNode; rodape?: ReactNode }) {
+export function Modal({ titulo, aberto, onFechar, children, rodape, largo }: { titulo: string; aberto: boolean; onFechar: () => void; children: ReactNode; rodape?: ReactNode; largo?: boolean }) {
   if (!aberto) return null
   return (
     <div className="nao-imprimir fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={onFechar}>
-      <div className="cartao w-full max-w-lg" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={titulo}>
+      <div className={`cartao flex max-h-[calc(100vh-2rem)] w-full flex-col ${largo ? 'max-w-2xl' : 'max-w-lg'}`} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={titulo}>
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <h2 className="font-bold text-slate-900">{titulo}</h2>
           <button onClick={onFechar} className="rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Fechar"><X className="h-4 w-4" /></button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div className="overflow-y-auto px-5 py-4">{children}</div>
         {rodape && <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">{rodape}</div>}
       </div>
     </div>

@@ -5,6 +5,8 @@
 import {
   APROVADOR_FALLBACK,
   DIAS_ALERTA_PRAZO,
+  INTERVALO_MINIMO_ALERTA_HORAS,
+  PODEM_ENVIAR_ALERTA,
   CAMPOS_PREENCHIDOS_NO_REGISTRO,
   DIAS_PARADA,
   ETAPAS_CONSOLIDADAS,
@@ -22,6 +24,7 @@ import {
   type PessoaId,
 } from '../config/pdss'
 import type {
+  Alerta,
   Anexo,
   Demanda,
   EtapaInstancia,
@@ -577,6 +580,72 @@ export function cancelarDemanda(orig: Demanda, por: PessoaId, agora: string, jus
   if (!justificativa.trim()) falhar('Informe a justificativa do cancelamento.')
   d.cancelamento = { por, em: agora, justificativa: justificativa.trim() }
   evento(d, por, agora, 'Demanda cancelada', primeiraAberta(d), justificativa.trim())
+  return d
+}
+
+// ---------------------------------------------------------------------------
+// Alertas de cobrança (proposta)
+// ---------------------------------------------------------------------------
+
+export interface RegraAlerta {
+  pode: boolean
+  /** Por que não pode (quando `pode` é falso). */
+  motivo?: string
+  /** Quem receberia o alerta. */
+  para?: PessoaId
+  /** Por que a demanda merece alerta (parada, prazo). */
+  razao?: string
+}
+
+/** Pode `por` enviar um alerta sobre esta demanda agora? */
+export function regraAlerta(d: Demanda, por: PessoaId, agora = Date.now()): RegraAlerta {
+  const para = responsavelAtual(d)
+  if (!estaAtiva(d) || !para) return { pode: false, motivo: 'A demanda não está com ninguém agora.' }
+  const sp = situacaoRegularizacao(d, agora)
+  const dias = diasParada(d, agora)
+  const razoes = [
+    dias > DIAS_PARADA ? `parada há ${dias} dias` : '',
+    sp && sp.estado !== 'no_prazo' ? `prazo de regularização: ${sp.texto.toLowerCase()}` : '',
+  ].filter(Boolean)
+  const razao = razoes.join('; ')
+  if (!razoes.length) return { pode: false, para, motivo: `Alerta só para demanda parada há mais de ${DIAS_PARADA} dias ou com prazo vencendo ou vencido.` }
+  if (!PODEM_ENVIAR_ALERTA.includes(por)) return { pode: false, para, razao, motivo: `Só ${PODEM_ENVIAR_ALERTA.map((p) => nomePessoa(p)).join(', ')} podem enviar alertas.` }
+  if (para === por) return { pode: false, para, razao, motivo: 'A pendência está com você mesmo.' }
+  const ultimo = ultimoAlerta(d, para)
+  if (ultimo && agora - new Date(ultimo.em).getTime() < INTERVALO_MINIMO_ALERTA_HORAS * 3600_000) {
+    return { pode: false, para, razao, motivo: `${nomePessoa(para)} já recebeu um alerta desta demanda nas últimas ${INTERVALO_MINIMO_ALERTA_HORAS} horas.` }
+  }
+  return { pode: true, para, razao }
+}
+
+export const ultimoAlerta = (d: Demanda, para?: PessoaId): Alerta | undefined =>
+  [...(d.alertas ?? [])].reverse().find((a) => !para || a.para === para)
+
+export function mensagemAlertaPadrao(d: Demanda, agora = Date.now()): string {
+  const e = etapaAtual(d)
+  const r = regraAlerta(d, PODEM_ENVIAR_ALERTA[0], agora)
+  return `A demanda ${d.id} (${d.titulo}) está ${e?.status === 'aguardando_aprovacao' ? 'aguardando sua aprovação' : 'com você'} na ${e ? rotuloEtapa(e) : 'etapa atual'}${r.razao ? ` — ${r.razao}` : ''}. Por favor, dê andamento ou registre o motivo do atraso.`
+}
+
+export function enviarAlerta(orig: Demanda, por: PessoaId, agora: string, mensagem: string): Demanda {
+  const d = clonar(orig)
+  const r = regraAlerta(d, por, new Date(agora).getTime())
+  if (!r.pode || !r.para) falhar(r.motivo ?? 'Não é possível enviar alerta.')
+  if (!mensagem.trim()) falhar('Escreva a mensagem do alerta.')
+  const e = etapaAtual(d)
+  d.alertas = [...(d.alertas ?? []), { id: uid('al'), para: r.para!, por, em: agora, mensagem: mensagem.trim(), etapa: e ? rotuloEtapa(e) : undefined }]
+  evento(d, por, agora, 'Alerta enviado', e, `Para ${nomePessoa(r.para)} (${r.razao}). ${mensagem.trim()}`)
+  return d
+}
+
+export function marcarAlertaLido(orig: Demanda, alertaId: string, por: PessoaId, agora: string): Demanda {
+  const d = clonar(orig)
+  const a = d.alertas?.find((x) => x.id === alertaId) ?? falhar('Alerta não encontrado.')
+  if (a.para !== por) falhar('Só quem recebeu o alerta pode marcá-lo como lido.')
+  if (!a.lidoEm) {
+    a.lidoEm = agora
+    evento(d, por, agora, 'Alerta lido', undefined, `Alerta de ${nomePessoa(a.por)} de ${new Date(a.em).toLocaleDateString('pt-BR')}.`)
+  }
   return d
 }
 

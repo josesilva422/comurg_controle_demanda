@@ -107,6 +107,13 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
 47. **Painel por perfil.** Rafael, Regilson e Vitor (gestão e liderança, `PERFIS_VISAO_GERAL`) abrem o Painel na visão geral; os demais abrem em "Minhas demandas": as que a pessoa registrou, em que já agiu (auditoria), em que está com a pendência ou cuja etapa atual pode executar ou aprovar. Um seletor troca para "Todas", e os cartões levam à lista de Demandas com o mesmo filtro (`?minhas=1`). É só visualização: no MVP qualquer pessoa troca de perfil, e restringir acesso de verdade depende de login (Supabase).
     Descartada: filtrar a lista de Demandas e o detalhe por perfil — sem login seria só aparência de restrição, e atrapalharia a demonstração.
 
+48. **Alerta de cobrança (proposta).** Em "Paradas há mais tempo" (Painel), clicar na demanda abre um resumo (etapa, com quem está, há quantos dias, prazo, últimas movimentações) e, quando cabe, o envio de um alerta ao responsável atual. Regras em `pdss.ts`:
+    - só para demanda parada há mais de `DIAS_PARADA` dias ou com prazo de regularização vencendo/vencido;
+    - só Rafael, Regilson e Vitor enviam (`PODEM_ENVIAR_ALERTA`), e ninguém alerta a si mesmo;
+    - intervalo mínimo de `INTERVALO_MINIMO_ALERTA_HORAS` (24 h) entre alertas da mesma demanda para a mesma pessoa.
+    O alerta é simulado: aparece em "Minhas pendências" do destinatário (conta no número do menu) até ser marcado como lido, e o envio e a leitura vão para a auditoria. E-mail fica para a versão com backend. O alerta não muda a contagem de "parada há N dias", que segue a última movimentação da etapa.
+    Descartada: qualquer pessoa poder alertar (viraria ruído) e alerta automático (sem backend não há como agendar).
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

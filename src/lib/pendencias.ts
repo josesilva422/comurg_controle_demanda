@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { PessoaId } from '../config/pdss'
-import type { Demanda, EtapaInstancia } from '../data/types'
+import type { Alerta, Demanda, EtapaInstancia } from '../data/types'
 import { useStore } from '../store/useStore'
 import { etapaAtual, podeDecidir, requisitosPendentes, responsavelAtual } from './fluxo'
 
@@ -9,17 +9,19 @@ export interface Pendencia {
   etapa: EtapaInstancia
 }
 
-/** Pendências de uma pessoa: o que precisa preencher ou aprovar. */
+/** Pendências de uma pessoa: o que precisa preencher ou aprovar, e alertas não lidos. */
 export function calcularPendencias(demandas: Demanda[], usuario: PessoaId) {
   const preencher: Pendencia[] = []
   const aprovar: Pendencia[] = []
+  const alertas: { demanda: Demanda; alerta: Alerta }[] = []
   for (const d of demandas) {
+    for (const a of d.alertas ?? []) if (a.para === usuario && !a.lidoEm) alertas.push({ demanda: d, alerta: a })
     const e = etapaAtual(d)
     if (!e) continue
     if ((e.status === 'em_preenchimento' || e.status === 'devolvida') && e.responsavel === usuario && !requisitosPendentes(d, e).length) preencher.push({ demanda: d, etapa: e })
     if (podeDecidir(d, e, usuario)) aprovar.push({ demanda: d, etapa: e })
   }
-  return { preencher, aprovar }
+  return { preencher, aprovar, alertas }
 }
 
 export function usePendencias(usuario: PessoaId) {

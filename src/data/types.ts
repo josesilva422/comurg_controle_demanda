@@ -59,6 +59,18 @@ export interface EventoAuditoria {
   comentario?: string
 }
 
+export interface Alerta {
+  id: string
+  /** Quem recebe: o responsável atual da demanda no momento do envio. */
+  para: PessoaId
+  por: PessoaId
+  em: string
+  mensagem: string
+  /** Etapa em que a demanda estava parada. */
+  etapa?: string
+  lidoEm?: string
+}
+
 export interface Anexo {
   id: string
   nome: string
@@ -102,6 +114,8 @@ export interface Demanda {
   auditoria: EventoAuditoria[]
   anexos: Anexo[]
   rastreabilidade: LinhaRastreabilidade[]
+  /** Alertas de cobrança enviados ao responsável (opcional: dados antigos não têm). */
+  alertas?: Alerta[]
 }
 
 export interface NovaDemandaInput {

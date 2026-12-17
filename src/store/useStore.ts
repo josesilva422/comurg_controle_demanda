@@ -28,6 +28,8 @@ interface Estado extends EstadoPersistido {
   anexar: (demandaId: string, anexo: Omit<Anexo, 'id' | 'por' | 'em'>) => boolean
   salvarRastreabilidade: (demandaId: string, linhas: LinhaRastreabilidade[]) => boolean
   cancelar: (demandaId: string, justificativa: string) => boolean
+  alertar: (demandaId: string, mensagem: string) => boolean
+  marcarAlertaLido: (demandaId: string, alertaId: string) => boolean
   exportar: () => Backup
   importar: (texto: string) => boolean
 }
@@ -146,6 +148,12 @@ export const useStore = create<Estado>((set, get) => {
 
     cancelar: (did, justificativa) =>
       executar(did, (d) => fluxo.cancelarDemanda(d, get().usuarioAtual, agora(), justificativa), 'Demanda cancelada.'),
+
+    alertar: (did, mensagem) =>
+      executar(did, (d) => fluxo.enviarAlerta(d, get().usuarioAtual, agora(), mensagem), 'Alerta enviado.'),
+
+    marcarAlertaLido: (did, aid) =>
+      executar(did, (d) => fluxo.marcarAlertaLido(d, aid, get().usuarioAtual, agora()), 'Alerta marcado como lido.'),
 
     exportar: () => {
       const { versaoEsquema, sequencia, demandas, usuarioAtual } = get()

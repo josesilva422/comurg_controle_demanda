@@ -410,6 +410,14 @@ export const podemCancelarDemanda = (ctx: ContextoRegra): PessoaId[] => [patroci
  */
 export const PERFIS_VISAO_GERAL: PessoaId[] = ['rafael', 'regilson', 'vitor']
 
+/**
+ * Alertas de cobrança (proposta do MVP): quem pode enviar e o intervalo mínimo entre
+ * dois alertas da mesma demanda para a mesma pessoa. O alerta só vale para demanda
+ * parada há mais de DIAS_PARADA dias ou com prazo vencendo/vencido.
+ */
+export const PODEM_ENVIAR_ALERTA: PessoaId[] = ['rafael', 'regilson', 'vitor']
+export const INTERVALO_MINIMO_ALERTA_HORAS = 24
+
 /** Prazo é destacado como "vencendo" quando faltam até N dias. */
 export const DIAS_ALERTA_PRAZO = 1
 

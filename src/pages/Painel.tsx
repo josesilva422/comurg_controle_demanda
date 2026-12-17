@@ -2,6 +2,7 @@ import { AlarmClock, CheckCircle2, Hourglass, PlayCircle, Siren, Undo2 } from 'l
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DIAS_PARADA, FASES, PERFIS_VISAO_GERAL, nomePessoa, type PessoaId } from '../config/pdss'
+import ResumoDemanda from '../components/ResumoDemanda'
 import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, Vazio } from '../components/comuns'
 import { demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, prazoRegularizacao, responsavelAtual, rotuloEtapa, situacaoRegularizacao, statusDemanda } from '../lib/fluxo'
 import { pendenciasPorPessoa } from '../lib/pendencias'
@@ -20,6 +21,8 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
   const minhas = useMemo(() => todas.filter((d) => demandaEnvolve(d, usuario)), [todas, usuario])
   const demandas = visao === 'minhas' ? minhas : todas
   const sufixo = visao === 'minhas' ? '&minhas=1' : ''
+  const [resumo, setResumo] = useState<string | null>(null)
+  const demandaResumo = todas.find((d) => d.id === resumo)
 
   const n = useMemo(() => {
     const agora = new Date()
@@ -148,7 +151,7 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
       <section className="cartao mt-6 overflow-hidden">
         <div className="border-b border-slate-200 px-5 py-3">
           <h2 className="font-bold text-slate-900">Paradas há mais tempo</h2>
-          <p className="text-xs text-slate-500">Tempo desde a última movimentação da etapa atual.</p>
+          <p className="text-xs text-slate-500">Tempo desde a última movimentação da etapa atual. Clique na demanda para ver o resumo e enviar um alerta ao responsável.</p>
         </div>
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -166,10 +169,13 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
               const prazo = prazoRegularizacao(d)
               const sp = situacaoRegularizacao(d)
               return (
-                <tr key={d.id} className="hover:bg-slate-50">
+                <tr key={d.id} className="cursor-pointer hover:bg-verde-10/50" onClick={() => setResumo(d.id)}>
                   <td className="px-5 py-2.5">
-                    <Link to={`/demandas/${d.id}`} className="font-semibold text-verde-escuro hover:underline">{d.id}</Link>
-                    <div className="text-xs text-slate-600">{d.titulo}</div>
+                    <button className="text-left" onClick={(ev) => { ev.stopPropagation(); setResumo(d.id) }} aria-label={`Ver resumo de ${d.id}`}>
+                      <span className="font-semibold text-verde-escuro hover:underline">{d.id}</span>
+                      {(d.alertas ?? []).some((a) => !a.lidoEm) && <span className="ml-2 rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-orange-800">alerta enviado</span>}
+                      <div className="text-xs text-slate-600">{d.titulo}</div>
+                    </button>
                   </td>
                   <td className="px-3 py-2.5 text-slate-700">{rotuloEtapa(e)}</td>
                   <td className="px-3 py-2.5">
@@ -184,6 +190,7 @@ function PainelPorPerfil({ usuario }: { usuario: PessoaId }) {
           </tbody>
         </table>
       </section>
+      {demandaResumo && <ResumoDemanda key={demandaResumo.id} d={demandaResumo} onFechar={() => setResumo(null)} />}
     </div>
   )
 }

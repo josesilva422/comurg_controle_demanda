@@ -38,7 +38,7 @@ export default function Layout() {
     URL.revokeObjectURL(url)
     avisar('sucesso', `Cópia exportada: ${backup.demandas.length} demanda(s).`)
   }
-  const total = pend.preencher.length + pend.aprovar.length
+  const total = pend.preencher.length + pend.aprovar.length + pend.alertas.length
 
   return (
     <div className="flex min-h-screen flex-col">

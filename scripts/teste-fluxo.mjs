@@ -178,6 +178,30 @@ console.log(`✓ Envio com todos os campos vazios recusado (${vaziasTestadas} et
   console.log(`✓ Painel por perfil (TI Comurg vê ${minhasTi} de ${demo.demandas.length})`)
 }
 
+// Alertas de cobrança: só para demanda parada/prazo, só gestão, nunca para si mesmo, com intervalo mínimo.
+{
+  const demo = seed.gerarDadosDemo()
+  const parada = demo.demandas.find((d) => d.id === 'DEM-2026-0001') // parada há 9 dias, aguardando Vitor
+  const agoraMs = Date.now()
+  const quando = new Date(agoraMs).toISOString()
+  ok(f.regraAlerta(parada, 'rafael', agoraMs).pode, 'Rafael deveria poder alertar Vitor sobre demanda parada há 9 dias')
+  ok(!f.regraAlerta(parada, 'vitor', agoraMs).pode, 'Vitor não deveria alertar a si mesmo')
+  ok(!f.regraAlerta(parada, 'yuri', agoraMs).pode, 'Yuri não deveria poder enviar alertas')
+  const recente = demo.demandas.find((d) => d.id === 'DEM-2026-0008') // DNS, parada há 2 dias
+  ok(!f.regraAlerta(recente, 'rafael', agoraMs).pode, 'demanda parada há 2 dias não deveria aceitar alerta')
+  deveFalhar(() => f.enviarAlerta(parada, 'rafael', quando, '  '), 'alerta sem mensagem')
+  let d = f.enviarAlerta(parada, 'rafael', quando, 'Favor dar andamento.')
+  ok(d.alertas.length === 1 && d.alertas[0].para === 'vitor', 'alerta deveria ir para Vitor')
+  ok(d.auditoria.at(-1).acao === 'Alerta enviado', 'alerta não foi para a auditoria')
+  deveFalhar(() => f.enviarAlerta(d, 'regilson', quando, 'De novo.'), 'segundo alerta antes do intervalo mínimo')
+  deveFalhar(() => f.marcarAlertaLido(d, d.alertas[0].id, 'rafael', quando), 'quem não recebeu marcou como lido')
+  d = f.marcarAlertaLido(d, d.alertas[0].id, 'vitor', quando)
+  ok(d.alertas[0].lidoEm, 'alerta não ficou marcado como lido')
+  const depois = agoraMs + 25 * 3600_000
+  ok(f.regraAlerta(d, 'regilson', depois).pode, 'depois do intervalo mínimo deveria aceitar novo alerta')
+  console.log('✓ Alertas de cobrança')
+}
+
 // Exportar / importar dados.
 {
   const demo = seed.gerarDadosDemo()
