@@ -19,6 +19,7 @@ Abra `http://localhost:5173`. Outros comandos:
 |---|---|
 | `npm run build` | Checa os tipos (TypeScript) e gera a versão de produção em `dist/` |
 | `npm run preview` | Serve a versão de `dist/` |
+| `npm run teste:e2e` | Testes de ponta a ponta (Playwright) no navegador: fluxos principais no computador e versão de celular. Na primeira vez: `npx playwright install chromium` |
 | `npm run teste:fluxo` | Teste de fumaça do motor: percorre a trilha de todos os tipos de demanda e confere segregação, bloqueios e dados de demonstração |
 
 ## Roteiro sugerido para a apresentação

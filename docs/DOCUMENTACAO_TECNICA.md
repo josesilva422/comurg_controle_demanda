@@ -330,7 +330,14 @@ A classe `Roteiro` cria cada demanda e executa as ações do próprio motor com 
 - tipos personalizados: quem salva modelo, nome repetido, fluxo inválido, tipo pontual na auditoria, modelos no backup;
 - dados de demonstração cobrem os estados esperados.
 
-Não há testes de interface automatizados; as telas são conferidas manualmente.
+### Testes de ponta a ponta (Playwright)
+
+`npm run teste:e2e` compila o site, serve em `http://localhost:4174/comurg_controle_demanda/` (igual ao Pages) e roda `e2e/*.spec.ts` no Chromium, cada teste com o navegador limpo (dados de demonstração do zero):
+
+- **Computador (1366×768)** — `e2e/fluxo.spec.ts`: Painel por perfil, aprovar pela lista de pendências, segregação, etapa 10 não dispensável, aviso de campos vazios, nova demanda com tipo pontual, retirar etapa pelo "Ver fluxo", arrastar no quadro (caminho e destino no card), arrastar para trás, alerta de cobrança, cancelamento e impressão.
+- **Celular (Pixel 7)** — `e2e/celular.spec.ts`: nenhuma tela com rolagem lateral, menu "Dados deste navegador", "Dar andamento" no quadro e lista em cartões.
+
+Na primeira vez, instale o navegador: `npx playwright install chromium`. Relatório em `playwright-report/` (não versionado).
 
 ## 11. Publicação
 
