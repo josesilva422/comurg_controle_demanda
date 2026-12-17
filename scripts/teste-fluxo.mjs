@@ -235,7 +235,14 @@ console.log(`✓ Envio com todos os campos vazios recusado (${vaziasTestadas} et
   ok(f.acaoNoQuadro(d4, 'rodrigo') === 'preencher', 'Rodrigo deveria poder completar a etapa devolvida pelo quadro')
   const concluida = demo.demandas.find((d) => d.id === 'DEM-2026-0003')
   ok(f.movimentoQuadro(concluida, 7) === 'bloqueado', 'demanda concluída não deveria ser arrastável')
-  console.log('✓ Quadro: arrastar segue o fluxo')
+  // Caminho até a fase 5: 08 (aprovar, Vitor) → 09 (preencher) → chega na 10.
+  const c = f.caminhoAteFase(d1, 5)
+  ok(c.alcanca && c.passos.map((p) => p.etapa.codigos[0]).join() === '08,09,10' && c.passos.at(-1).chegada, `caminho até a fase 5 errado: ${c.passos.map((p) => p.etapa.codigos[0])}`)
+  ok(c.passos[0].quem === 'vitor' && c.passos[0].acao === 'aprovar', 'primeiro passo deveria ser Vitor aprovar a 08')
+  let dm = f.marcarMetaQuadro(d1, 5, 'vitor', new Date().toISOString())
+  ok(f.metaPendente(dm)?.fase === 5, 'destino marcado no quadro não ficou pendente')
+  ok(!f.metaPendente(f.marcarMetaQuadro(d1, 4, 'vitor', new Date().toISOString())), 'destino na mesma fase não deveria ficar pendente')
+  console.log('✓ Quadro: arrastar segue o fluxo e mostra o caminho')
 }
 
 // Exportar / importar dados.

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { PESSOAS, type PessoaId } from '../config/pdss'
+import { PESSOAS, type FaseId, type PessoaId } from '../config/pdss'
 import { gerarBackup, lerBackup, repository, VERSAO_ESQUEMA, type Backup } from '../data/repository'
 import { gerarDadosDemo } from '../data/seed'
 import type { Anexo, Demanda, EstadoPersistido, LinhaRastreabilidade, ModeloDemanda, NovaDemandaInput } from '../data/types'
@@ -29,6 +29,7 @@ interface Estado extends EstadoPersistido {
   salvarRastreabilidade: (demandaId: string, linhas: LinhaRastreabilidade[]) => boolean
   cancelar: (demandaId: string, justificativa: string) => boolean
   alertar: (demandaId: string, mensagem: string) => boolean
+  marcarMetaQuadro: (demandaId: string, fase: FaseId) => void
   salvarModelo: (dados: Pick<ModeloDemanda, 'nome' | 'descricao' | 'base' | 'trilha' | 'dados'>) => ModeloDemanda | null
   excluirModelo: (id: string) => void
   marcarAlertaLido: (demandaId: string, alertaId: string) => boolean
@@ -172,6 +173,11 @@ export const useStore = create<Estado>((set, get) => {
       }
       persistir({ modelos: (get().modelos ?? []).filter((x) => x.id !== id) })
       get().avisar('info', `Modelo "${m.nome}" excluído. Demandas já registradas com ele não mudam.`)
+    },
+
+    marcarMetaQuadro: (did, fase) => {
+      const d = get().demanda(did)
+      if (d) substituir(fluxo.marcarMetaQuadro(d, fase, get().usuarioAtual, agora()))
     },
 
     alertar: (did, mensagem) =>

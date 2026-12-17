@@ -1,4 +1,4 @@
-import type { Natureza, PessoaId, Risco, TipoDemandaId } from '../config/pdss'
+import type { FaseId, Natureza, PessoaId, Risco, TipoDemandaId } from '../config/pdss'
 
 /** Tipo de demanda montado no cadastro, sobre um tipo-base do PDSS. */
 export interface TipoPersonalizado {
@@ -153,6 +153,8 @@ export interface Demanda {
   rastreabilidade: LinhaRastreabilidade[]
   /** Alertas de cobrança enviados ao responsável (opcional: dados antigos não têm). */
   alertas?: Alerta[]
+  /** Fase para onde a demanda foi arrastada no quadro (só indicação visual; não muda o fluxo). */
+  metaQuadro?: { fase: FaseId; por: PessoaId; em: string }
 }
 
 export interface NovaDemandaInput {

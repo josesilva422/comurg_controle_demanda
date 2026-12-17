@@ -131,6 +131,9 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
 
 53. **Responsividade.** Abaixo de 640 px as tabelas largas viram listas de cartões (Painel, Demandas, etapas do detalhe, Prévia da trilha); tabelas de referência (Matriz RACI, catálogo do Processo) continuam rolando para o lado, com a coluna de etapa estreita e fixa. Abaixo de 768 px a barra lateral dá lugar a um cabeçalho com logotipo, ícones e o menu "Dados deste navegador". Em telas de toque o quadro mostra "Dar andamento" no card, porque o arrastar e soltar do navegador não funciona com o dedo. Conferido em 360, 375, 768, 1024 e 1366 px sem estouro de largura.
 
+54. **Quadro: mostrar o caminho.** Como quase toda fase tem mais de uma etapa, um arraste raramente muda o card de coluna — a demanda só muda quando chega a uma etapa da fase de destino. Por decisão do usuário (16/12/2026), em vez de mover o card direto (furaria aprovações), a janela do arraste mostra o **caminho até a fase de destino**: cada etapa que falta, quem preenche ou aprova e onde o card muda de coluna. Depois de enviar ou aprovar, o card guarda o destino (`metaQuadro`, só visual) e mostra **"→ A caminho da fase X · agora: aprovar/preencher PDSS-YY com Fulano · faltam N etapas"**, até chegar; um aviso diz o mesmo logo após a ação.
+    Descartadas: mover o card direto marcando as etapas puladas como "Não aplicável"; encadear todas as etapas na mesma janela.
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

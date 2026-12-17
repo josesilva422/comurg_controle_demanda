@@ -1,10 +1,10 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, Send, Undo2 } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, Flag, Send, Undo2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AVISO_SEGREDOS, nomeFase, nomePessoa, type FaseId } from '../config/pdss'
 import type { Demanda } from '../data/types'
 import {
-  acaoNoQuadro, camposDoRegistro, camposVazios, defsDaEtapa, etapaAtual, faseDemanda, movimentoQuadro, regraDef,
+  acaoNoQuadro, caminhoAteFase, camposDoRegistro, camposVazios, codigoEtapa, defsDaEtapa, etapaAtual, faseDemanda, movimentoQuadro, regraDef,
   requisitosPendentes, resolverAprovador, responsavelAtual, rotuloEtapa,
 } from '../lib/fluxo'
 import { useStore } from '../store/useStore'
@@ -20,6 +20,8 @@ export default function MoverDemandaModal({ d, destino, onFechar }: { d: Demanda
   const enviar = useStore((s) => s.enviar)
   const aprovar = useStore((s) => s.aprovar)
   const devolver = useStore((s) => s.devolver)
+  const marcarMeta = useStore((s) => s.marcarMetaQuadro)
+  const avisar = useStore((s) => s.avisar)
   const e = etapaAtual(d)!
   const movimento = movimentoQuadro(d, destino)
   const acao = acaoNoQuadro(d, usuario)
@@ -36,7 +38,26 @@ export default function MoverDemandaModal({ d, destino, onFechar }: { d: Demanda
   const bloqueio = requisitosPendentes(d, e)
   const origem = nomeFase(faseDemanda(d))
 
+  const caminho = movimento === 'avancar' ? caminhoAteFase(d, destino) : null
+
   const fechar = (ok: boolean) => { if (ok) onFechar() }
+  /** Depois de enviar ou aprovar para a frente: marca o destino no card e diz o que falta. */
+  const depoisDeAvancar = (ok: boolean) => {
+    if (!ok) return
+    const atualizada = useStore.getState().demanda(d.id)
+    if (atualizada && movimento === 'avancar') {
+      marcarMeta(d.id, destino)
+      if (faseDemanda(atualizada) >= destino) {
+        avisar('info', `${d.id} chegou à fase ${nomeFase(destino)}.`)
+      } else {
+        const c = caminhoAteFase(atualizada, destino)
+        const agora = c.passos[0]
+        const faltam = c.passos.filter((p) => !p.chegada).length
+        if (agora) avisar('info', `${d.id} a caminho de ${nomeFase(destino)}: agora com ${nomePessoa(agora.quem)} (${agora.acao === 'aprovar' ? 'aprovar' : 'preencher'} PDSS-${codigoEtapa(agora.etapa)}). ${faltam > 1 ? `Faltam ${faltam} etapas para mudar de coluna.` : 'Falta 1 etapa para mudar de coluna.'}`)
+      }
+    }
+    onFechar()
+  }
 
   let corpo: ReactNode
   let rodape: ReactNode = null
@@ -83,7 +104,7 @@ export default function MoverDemandaModal({ d, destino, onFechar }: { d: Demanda
         className="btn-primario"
         disabled={vazios.length === total}
         title={vazios.length === total ? 'Preencha ao menos um campo do registro' : undefined}
-        onClick={() => (vazios.length && !confirmarVazios ? setConfirmarVazios(true) : fechar(enviar(d.id, e.id, valores)))}
+        onClick={() => (vazios.length && !confirmarVazios ? setConfirmarVazios(true) : depoisDeAvancar(enviar(d.id, e.id, valores)))}
       >
         <Send className="h-4 w-4" /> {confirmarVazios ? 'Enviar com campos vazios' : 'Enviar para aprovação'}
       </button>
@@ -111,7 +132,7 @@ export default function MoverDemandaModal({ d, destino, onFechar }: { d: Demanda
     rodape = (
       <>
         <button className="btn-perigo" disabled={!motivo.trim()} onClick={() => fechar(devolver(d.id, e.id, motivo))}><Undo2 className="h-4 w-4" /> Devolver</button>
-        <button className="btn-primario" onClick={() => fechar(aprovar(d.id, e.id, comentario || undefined))}><CheckCircle2 className="h-4 w-4" /> Aprovar</button>
+        <button className="btn-primario" onClick={() => depoisDeAvancar(aprovar(d.id, e.id, comentario || undefined))}><CheckCircle2 className="h-4 w-4" /> Aprovar</button>
       </>
     )
   } else {
@@ -154,6 +175,26 @@ export default function MoverDemandaModal({ d, destino, onFechar }: { d: Demanda
         </div>
         <div className="mt-1 text-xs text-slate-500">Critério de conclusão: {defsDaEtapa(e).map((x) => x.criterio).join(' · ')}</div>
       </div>
+      {caminho && caminho.passos.length > 0 && (
+        <div className="mb-3 rounded-md border border-azul/30 bg-azul/5 p-3">
+          <div className="text-xs font-bold uppercase tracking-wide text-azul">Caminho até {nomeFase(destino)}</div>
+          <p className="mt-0.5 text-xs text-slate-600">
+            O card muda de coluna quando a demanda chegar a uma etapa da fase de destino. {caminho.alcanca ? `Faltam ${caminho.passos.filter((p) => !p.chegada).length} etapa(s):` : 'A trilha desta demanda termina antes dessa fase:'}
+          </p>
+          <ol className="mt-2 space-y-1">
+            {caminho.passos.map((p) => (
+              <li key={p.etapa.id} className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded px-2 py-1 text-xs ${p.atual ? 'bg-white font-semibold ring-1 ring-azul/30' : ''}`}>
+                {p.chegada ? <Flag className="h-3.5 w-3.5 text-verde" /> : <span className={`h-2 w-2 rounded-full ${p.atual ? 'bg-azul' : 'bg-slate-300'}`} />}
+                <span className="text-verde-escuro">PDSS-{codigoEtapa(p.etapa)}</span>
+                <span className="text-slate-700">{rotuloEtapa(p.etapa).split(' · ').slice(1).join(' · ')}</span>
+                <span className="text-slate-500">
+                  {p.chegada ? `— chega a ${nomeFase(p.fase)}` : `— ${p.acao === 'aprovar' ? 'aprovar' : 'preencher'}: ${nomePessoa(p.quem)}${p.atual ? ' (agora)' : ''}`}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
       {corpo}
     </Modal>
   )

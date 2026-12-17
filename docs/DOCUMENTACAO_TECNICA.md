@@ -256,7 +256,7 @@ Ao aprovar ou dispensar, `liberarProxima` abre a próxima etapa da trilha. Quand
 | Painel por perfil: "Minhas demandas" = registrou, já agiu, está com a pendência ou pode executar/aprovar a etapa atual | `demandaEnvolve` |
 | Alerta de cobrança: só demanda parada ou com prazo vencendo/vencido, só gestão, nunca para si, intervalo mínimo | `regraAlerta`, `enviarAlerta`, `marcarAlertaLido` |
 | Tipo personalizado: modelo recorrente (só gestão, nome único, fluxo válido) ou pontual; nome exibido no lugar do tipo do PDSS | `criarModelo`, `nomeTipoDemanda`, `tipoPersonalizado` |
-| Quadro: arrastar para a frente trata a etapa atual (enviar/aprovar); para trás só devolve; nada pula aprovação | `movimentoQuadro`, `acaoNoQuadro` |
+| Quadro: arrastar para a frente trata a etapa atual (enviar/aprovar); para trás só devolve; nada pula aprovação | `movimentoQuadro`, `acaoNoQuadro`, `caminhoAteFase`, `metaPendente`, `marcarMetaQuadro` |
 | Auditoria só de acréscimo em toda ação | `evento` (interno) |
 
 ### Ações (todas puras)

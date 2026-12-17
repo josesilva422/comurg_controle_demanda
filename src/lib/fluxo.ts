@@ -301,6 +301,59 @@ export function movimentoQuadro(d: Demanda, destino: FaseId): MovimentoQuadro {
   return destino === atual ? 'mesma' : destino > atual ? 'avancar' : 'voltar'
 }
 
+export interface PassoCaminho {
+  etapa: EtapaInstancia
+  fase: FaseId
+  /** Quem precisa agir nesta etapa (na atual, quem está com ela; nas futuras, o executor previsto). */
+  quem?: PessoaId
+  acao: 'preencher' | 'aprovar'
+  atual: boolean
+  /** Primeira etapa já na fase de destino: é onde o card muda de coluna. */
+  chegada: boolean
+}
+
+/**
+ * Etapas entre a etapa atual e a fase de destino, na ordem da trilha. A última é a
+ * "chegada" (primeira etapa na fase de destino ou além). `alcanca` é falso quando a
+ * trilha termina antes de chegar lá.
+ */
+export function caminhoAteFase(d: Demanda, destino: FaseId): { passos: PassoCaminho[]; alcanca: boolean } {
+  const atual = etapaAtual(d)
+  if (!atual) return { passos: [], alcanca: false }
+  const inicio = d.etapas.indexOf(atual)
+  const passos: PassoCaminho[] = []
+  for (let i = inicio; i < d.etapas.length; i++) {
+    const e = d.etapas[i]
+    const fase = regraDef(e).faseKanban
+    if (i > inicio && fase >= destino) {
+      passos.push({ etapa: e, fase, quem: e.responsavel, acao: 'preencher', atual: false, chegada: true })
+      return { passos, alcanca: true }
+    }
+    passos.push({
+      etapa: e,
+      fase,
+      quem: i === inicio ? responsavelAtual(d) : e.responsavel,
+      acao: e.status === 'aguardando_aprovacao' ? 'aprovar' : 'preencher',
+      atual: i === inicio,
+      chegada: false,
+    })
+  }
+  return { passos, alcanca: false }
+}
+
+/** Destino marcado no quadro que ainda não foi alcançado (some ao chegar, concluir ou cancelar). */
+export function metaPendente(d: Demanda): Demanda['metaQuadro'] | undefined {
+  const m = d.metaQuadro
+  return m && estaAtiva(d) && faseDemanda(d) < m.fase ? m : undefined
+}
+
+/** Marca no card a fase para onde a demanda foi arrastada. Só indicação visual. */
+export function marcarMetaQuadro(orig: Demanda, fase: FaseId, por: PessoaId, agora: string): Demanda {
+  const d = clonar(orig)
+  d.metaQuadro = { fase, por, em: agora }
+  return d
+}
+
 /** Quem pode mover a demanda no quadro agora e o que cabe a ela fazer. */
 export function acaoNoQuadro(d: Demanda, usuario: PessoaId): 'preencher' | 'aprovar' | 'nenhuma' {
   const e = etapaAtual(d)

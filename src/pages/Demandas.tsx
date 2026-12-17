@@ -1,11 +1,11 @@
 import { KanbanSquare, Plus, Search, SlidersHorizontal, Table2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { DIAS_PARADA, nomePessoa, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, type PessoaId, type FaseId } from '../config/pdss'
+import { nomeFase, DIAS_PARADA, nomePessoa, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, type PessoaId, type FaseId } from '../config/pdss'
 import MoverDemandaModal from '../components/MoverDemandaModal'
 import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, TagRisco, Vazio } from '../components/comuns'
 import type { Demanda, StatusDemanda } from '../data/types'
-import { demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, movimentoQuadro, nomeTipoDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
+import { caminhoAteFase, codigoEtapa, demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, metaPendente, movimentoQuadro, nomeTipoDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
 import { STATUS_DEMANDA, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
@@ -254,6 +254,10 @@ function CartaoKanban({ d, arrastavel, onArrastar, onSoltar, onAndamento }: { d:
   const e = etapaAtual(d)
   const st: StatusDemanda = statusDemanda(d)
   const dias = diasParada(d)
+  const meta = metaPendente(d)
+  const caminho = meta ? caminhoAteFase(d, meta.fase) : null
+  const proximo = caminho?.passos[0]
+  const faltam = caminho ? caminho.passos.filter((p) => !p.chegada).length : 0
   return (
     <div>
     <Link
@@ -276,6 +280,14 @@ function CartaoKanban({ d, arrastavel, onArrastar, onSoltar, onAndamento }: { d:
         {responsavelAtual(d) && <Avatar id={responsavelAtual(d) as PessoaId} />}
       </div>
       {estaAtiva(d) && dias > DIAS_PARADA && <div className="mt-1.5 text-[11px] font-semibold text-red-700">Parada há {dias} dias</div>}
+      {meta && proximo && (
+        <div className="mt-2 rounded border border-azul/30 bg-azul/5 px-2 py-1 text-[11px] leading-snug text-azul">
+          <span className="font-bold">→ A caminho de {nomeFase(meta.fase)}</span>
+          <br />
+          Agora: {proximo.acao === 'aprovar' ? 'aprovar' : 'preencher'} PDSS-{codigoEtapa(proximo.etapa)} com {nomePessoa(proximo.quem)}
+          {faltam > 1 && <> · faltam {faltam} etapas</>}
+        </div>
+      )}
     </Link>
     {/* Telas de toque não têm arrastar: botão para abrir a mesma janela do quadro. */}
     {arrastavel && (

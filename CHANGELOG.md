@@ -15,6 +15,7 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 
 - **Arrastar no quadro**: soltar o card em outra fase abre uma janela com a etapa atual para completar e enviar, aprovar ou devolver; a demanda segue o fluxo normal (decisão 52).
 
+- **Quadro mostra o caminho**: a janela do arraste lista as etapas que faltam até a fase de destino e com quem está cada uma; depois da ação, o card mostra "a caminho da fase X", quem precisa agir agora e quantas etapas faltam (decisão 54).
 - **Versão para celular**: cabeçalho com logotipo, menu em ícones (com o número de pendências) e botão "Dados deste navegador" (exportar, importar, restaurar); listas em cartões no Painel ("Paradas há mais tempo"), em Demandas, nas etapas do detalhe e na Prévia da trilha; filtros de Demandas recolhidos em "Filtros"; quadro com uma fase por tela; botão "Dar andamento" no quadro em telas de toque, que não têm arrastar (decisão 53).
 
 ### Corrigido
