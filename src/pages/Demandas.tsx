@@ -1,10 +1,11 @@
 import { KanbanSquare, Plus, Search, Table2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { DIAS_PARADA, nomePessoa, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, type PessoaId } from '../config/pdss'
+import { DIAS_PARADA, nomePessoa, FASES, PESSOAS, RISCOS, TIPOS_DEMANDA, type PessoaId, type FaseId } from '../config/pdss'
+import MoverDemandaModal from '../components/MoverDemandaModal'
 import { Avatar, CabecalhoPagina, Pessoa, StatusDemandaBadge, TagRisco, Vazio } from '../components/comuns'
 import type { Demanda, StatusDemanda } from '../data/types'
-import { demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, nomeTipoDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
+import { demandaEnvolve, diasParada, estaAtiva, estaParada, etapaAtual, faseDemanda, movimentoQuadro, nomeTipoDemanda, principais, responsavelAtual, rotuloEtapa, statusDemanda } from '../lib/fluxo'
 import { STATUS_DEMANDA, plural } from '../lib/ui'
 import { useStore } from '../store/useStore'
 
@@ -147,38 +148,76 @@ function Tabela({ demandas }: { demandas: Demanda[] }) {
 function Kanban({ demandas }: { demandas: Demanda[] }) {
   const [mostrarConcluidas, setMostrar] = useState(false)
   const visiveis = demandas.filter((d) => mostrarConcluidas || estaAtiva(d))
+  const [arrastando, setArrastando] = useState<string | null>(null)
+  const [sobre, setSobre] = useState<FaseId | null>(null)
+  const [movimento, setMovimento] = useState<{ id: string; destino: FaseId } | null>(null)
+  const demandaMovida = demandas.find((d) => d.id === movimento?.id)
+
+  const soltar = (destino: FaseId, id: string | null) => {
+    setSobre(null)
+    setArrastando(null)
+    const d = demandas.find((x) => x.id === id)
+    if (!d || movimentoQuadro(d, destino) === 'mesma' || movimentoQuadro(d, destino) === 'bloqueado') return
+    setMovimento({ id: d.id, destino })
+  }
+
   return (
     <div>
-      <label className="mb-3 flex items-center gap-2 text-sm text-slate-600">
-        <input type="checkbox" checked={mostrarConcluidas} onChange={(e) => setMostrar(e.target.checked)} className="accent-verde" />
-        Mostrar concluídas e canceladas (na fase onde pararam)
-      </label>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" checked={mostrarConcluidas} onChange={(e) => setMostrar(e.target.checked)} className="accent-verde" />
+          Mostrar concluídas e canceladas (na fase onde pararam)
+        </label>
+        <span className="text-xs text-slate-500">Arraste um card para outra fase para dar andamento à etapa atual.</span>
+      </div>
       <div className="grid auto-cols-[minmax(220px,1fr)] grid-flow-col gap-3 overflow-x-auto pb-3">
         {FASES.map((fase) => {
           const col = visiveis.filter((d) => faseDemanda(d) === fase.id)
           return (
-            <div key={fase.id} className="flex min-h-64 flex-col rounded-lg bg-slate-100 p-2">
+            <div
+              key={fase.id}
+              className={`flex min-h-64 flex-col rounded-lg p-2 transition ${sobre === fase.id ? 'bg-verde-10 ring-2 ring-verde/40' : 'bg-slate-100'}`}
+              onDragOver={(ev) => { if (arrastando) { ev.preventDefault(); setSobre(fase.id) } }}
+              onDragLeave={() => setSobre((s) => (s === fase.id ? null : s))}
+              onDrop={(ev) => { ev.preventDefault(); soltar(fase.id, ev.dataTransfer.getData('text/plain') || arrastando) }}
+            >
               <div className="mb-2 flex items-center justify-between px-1">
                 <div className="text-xs font-bold uppercase tracking-wide text-slate-600">{fase.id}. {fase.nome}</div>
                 <span className="rounded-full bg-white px-2 text-xs font-bold text-slate-600">{col.length}</span>
               </div>
               <div className="space-y-2">
-                {col.map((d) => <CartaoKanban key={d.id} d={d} />)}
+                {col.map((d) => (
+                  <CartaoKanban
+                    key={d.id}
+                    d={d}
+                    arrastavel={movimentoQuadro(d, faseDemanda(d)) !== 'bloqueado'}
+                    onArrastar={() => setArrastando(d.id)}
+                    onSoltar={() => { setArrastando(null); setSobre(null) }}
+                  />
+                ))}
               </div>
             </div>
           )
         })}
       </div>
+      {demandaMovida && movimento && <MoverDemandaModal key={movimento.id + movimento.destino} d={demandaMovida} destino={movimento.destino} onFechar={() => setMovimento(null)} />}
     </div>
   )
 }
 
-function CartaoKanban({ d }: { d: Demanda }) {
+function CartaoKanban({ d, arrastavel, onArrastar, onSoltar }: { d: Demanda; arrastavel: boolean; onArrastar: () => void; onSoltar: () => void }) {
   const e = etapaAtual(d)
   const st: StatusDemanda = statusDemanda(d)
   const dias = diasParada(d)
   return (
-    <Link to={`/demandas/${d.id}`} className="cartao block p-3 transition hover:border-verde">
+    <Link
+      to={`/demandas/${d.id}`}
+      draggable={arrastavel}
+      onDragStart={(ev) => { ev.dataTransfer.setData('text/plain', d.id); ev.dataTransfer.effectAllowed = 'move'; onArrastar() }}
+      onDragEnd={onSoltar}
+      title={arrastavel ? 'Arraste para outra fase para dar andamento' : undefined}
+      className={`cartao block p-3 transition hover:border-verde ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''}`}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-verde-escuro">{d.id}</span>
         <TagRisco risco={d.risco} />

@@ -36,8 +36,9 @@ Abra `http://localhost:5173`. Outros comandos:
    - abra o modelo recorrente **"Melhoria no site institucional"** → cadastro completo já preenchido;
    - **Criar demanda com tipo próprio**: cadastro completo, **recorrente** (salva modelo) ou **pontual**;
    - na **Prévia da trilha**, mostre executor e aprovador de cada etapa; ao enviar uma etapa com campos vazios, o sistema avisa.
-8. **Cancelar demanda**: como **Regilson**, na **DEM-2026-0004** (devolvida), "Cancelar demanda" com justificativa.
-9. **Processo (PDSS-00)** e **Matriz RACI**: referência do processo e **Decisões pendentes** — o que a gestão precisa validar.
+8. **Quadro**: em Demandas → Quadro, como **Vitor**, arraste a **DEM-2026-0001** para a fase seguinte → a janela pede a aprovação da etapa atual; ao aprovar, a demanda segue o fluxo.
+9. **Cancelar demanda**: como **Regilson**, na **DEM-2026-0004** (devolvida), "Cancelar demanda" com justificativa.
+10. **Processo (PDSS-00)** e **Matriz RACI**: referência do processo e **Decisões pendentes** — o que a gestão precisa validar.
 
 "Restaurar dados de demonstração" volta tudo ao estado inicial. Para levar um cenário preparado a outro computador, use **Exportar dados** e, no outro navegador, **Importar dados**.
 

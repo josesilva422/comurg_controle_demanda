@@ -126,6 +126,9 @@ Registro das decisões tomadas durante a construção, onde a especificação n�
 51. **Retirar etapas na janela "Ver fluxo".** No passo "Tipo de demanda", a janela "Ver fluxo" de cada tipo do PDSS (e do tipo pontual) tem "Retirar etapas para esta demanda": cada etapa ganha "Retirar"/"Devolver", e "Usar este fluxo nesta demanda" aplica o ajuste. Vale só para a demanda em registro — o tipo continua com o fluxo completo — e fica registrado na auditoria como trilha personalizada. As regras são as mesmas da edição na prévia (etapas obrigatórias, 10 e 11, mostram "Não pode sair"; a 11 vem antes da 13). O card do tipo mostra "Ajustado só para esta demanda — sem PDSS-xx". Para reordenar ou incluir etapas, continua valendo a "Prévia da trilha".
     Descartada: permitir retirar etapas de um modelo recorrente pela janela — o modelo é ajustado pelo cadastro completo, para não confundir com a alteração do modelo salvo.
 
+52. **Arrastar no quadro (Demandas → Quadro).** Os cards podem ser arrastados entre as colunas de fase, mas arrastar não pula o processo: soltar abre uma janela com a etapa atual. Para a **frente**: quem executa completa os campos e envia para aprovação (com o mesmo aviso de campos vazios); quem aprova vê o registro e aprova ou devolve; os demais veem com quem a etapa está. Para **trás**: só o aprovador, como **devolução** com motivo. A demanda muda de coluna quando a etapa é aprovada — a coluna continua sendo a fase da etapa atual. Demandas concluídas, canceladas ou com etapa ainda não liberada não são arrastáveis.
+    Descartada: mover a demanda direto para a fase de destino — burlaria aprovações, segregação e auditoria.
+
 ## Bloqueios
 
 Nenhum item ficou bloqueado.

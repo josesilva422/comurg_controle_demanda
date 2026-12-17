@@ -225,6 +225,19 @@ console.log(`✓ Envio com todos os campos vazios recusado (${vaziasTestadas} et
   console.log('✓ Tipos personalizados (recorrente e pontual)')
 }
 
+// Quadro: arrastar não pula o processo.
+{
+  const demo = seed.gerarDadosDemo()
+  const d1 = demo.demandas.find((d) => d.id === 'DEM-2026-0001') // fase 4, aguardando Vitor
+  ok(f.movimentoQuadro(d1, 6) === 'avancar' && f.movimentoQuadro(d1, 2) === 'voltar' && f.movimentoQuadro(d1, 4) === 'mesma', 'movimento no quadro errado')
+  ok(f.acaoNoQuadro(d1, 'vitor') === 'aprovar' && f.acaoNoQuadro(d1, 'yuri') === 'nenhuma', 'ação no quadro errada para a DEM-0001')
+  const d4 = demo.demandas.find((d) => d.id === 'DEM-2026-0004') // devolvida com Rodrigo
+  ok(f.acaoNoQuadro(d4, 'rodrigo') === 'preencher', 'Rodrigo deveria poder completar a etapa devolvida pelo quadro')
+  const concluida = demo.demandas.find((d) => d.id === 'DEM-2026-0003')
+  ok(f.movimentoQuadro(concluida, 7) === 'bloqueado', 'demanda concluída não deveria ser arrastável')
+  console.log('✓ Quadro: arrastar segue o fluxo')
+}
+
 // Exportar / importar dados.
 {
   const demo = seed.gerarDadosDemo()

@@ -283,6 +283,33 @@ export function demandaEnvolve(d: Demanda, p: PessoaId): boolean {
   return !!e && e.status !== 'nao_iniciada' && (executoresPermitidos(d, e).includes(p) || resolverAprovador(d, e).aprovador === p)
 }
 
+// ---------------------------------------------------------------------------
+// Quadro (kanban): arrastar demanda entre fases
+// ---------------------------------------------------------------------------
+
+export type MovimentoQuadro = 'mesma' | 'avancar' | 'voltar' | 'bloqueado'
+
+/**
+ * O que significa soltar a demanda na coluna `destino`. Arrastar não pula o processo:
+ * avançar = tratar a etapa atual (preencher/enviar ou aprovar); voltar = devolver a
+ * etapa (só o aprovador). A demanda muda de coluna quando a etapa é aprovada.
+ */
+export function movimentoQuadro(d: Demanda, destino: FaseId): MovimentoQuadro {
+  const e = etapaAtual(d)
+  if (!estaAtiva(d) || !e || e.status === 'nao_iniciada') return 'bloqueado'
+  const atual = faseDemanda(d)
+  return destino === atual ? 'mesma' : destino > atual ? 'avancar' : 'voltar'
+}
+
+/** Quem pode mover a demanda no quadro agora e o que cabe a ela fazer. */
+export function acaoNoQuadro(d: Demanda, usuario: PessoaId): 'preencher' | 'aprovar' | 'nenhuma' {
+  const e = etapaAtual(d)
+  if (!e) return 'nenhuma'
+  if (podePreencher(d, e, usuario)) return 'preencher'
+  if (podeDecidir(d, e, usuario)) return 'aprovar'
+  return 'nenhuma'
+}
+
 /** Quem pode cancelar a demanda agora (vazio se já concluída ou cancelada). */
 export function quemPodeCancelar(d: Demanda): PessoaId[] {
   return estaAtiva(d) ? podemCancelarDemanda(contexto(d)) : []

@@ -256,6 +256,7 @@ Ao aprovar ou dispensar, `liberarProxima` abre a próxima etapa da trilha. Quand
 | Painel por perfil: "Minhas demandas" = registrou, já agiu, está com a pendência ou pode executar/aprovar a etapa atual | `demandaEnvolve` |
 | Alerta de cobrança: só demanda parada ou com prazo vencendo/vencido, só gestão, nunca para si, intervalo mínimo | `regraAlerta`, `enviarAlerta`, `marcarAlertaLido` |
 | Tipo personalizado: modelo recorrente (só gestão, nome único, fluxo válido) ou pontual; nome exibido no lugar do tipo do PDSS | `criarModelo`, `nomeTipoDemanda`, `tipoPersonalizado` |
+| Quadro: arrastar para a frente trata a etapa atual (enviar/aprovar); para trás só devolve; nada pula aprovação | `movimentoQuadro`, `acaoNoQuadro` |
 | Auditoria só de acréscimo em toda ação | `evento` (interno) |
 
 ### Ações (todas puras)
@@ -274,7 +275,7 @@ Cada ação recebe a demanda, **clona** (`structuredClone`), aplica a regra, reg
 |---|---|---|
 | `/` | Painel (indicadores, demandas por fase, pendências por pessoa, paradas), com visão "Minhas demandas" ou "Todas" conforme o perfil | `pages/Painel.tsx` |
 | `/pendencias` | Minhas pendências (alertas recebidos, preencher, aprovar) | `pages/Pendencias.tsx` |
-| `/demandas` | Lista com filtros na URL (`?minhas=1` = só as do perfil atual); tabela ou quadro (`?vista=kanban`) | `pages/Demandas.tsx` |
+| `/demandas` | Lista com filtros na URL (`?minhas=1` = só as do perfil atual); tabela ou quadro (`?vista=kanban`), com arrastar e soltar entre fases | `pages/Demandas.tsx` |
 | `/demandas/:id` | Detalhe: cabeçalho, linha do tempo, abas Etapas/Rastreabilidade/Anexos/Auditoria | `pages/DemandaDetalhe.tsx` |
 | `/demandas/:id/etapas/:etapaId` | Formulário da etapa e área de decisão | `pages/EtapaFormulario.tsx` |
 | `/demandas/:id/etapas/:etapaId/imprimir` | Versão de impressão (sem menu), layout do documento PDSS | `pages/EtapaImpressao.tsx` |
@@ -282,7 +283,7 @@ Cada ação recebe a demanda, **clona** (`structuredClone`), aplica a regra, reg
 | `/processo` | PDSS-00: objetivo, governança, fases, trilhas, catálogo, decisões pendentes | `pages/Processo.tsx` |
 | `/raci` | Matriz RACI gerada da configuração | `pages/Raci.tsx` |
 
-Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `ResumoDemanda` (janela de resumo e alerta do Painel), `FluxoModal` (etapas de um fluxo; com `edicao`, retira etapas só para a demanda em registro), `CadastroDemandaModal` (cadastro completo com tipo próprio, recorrente ou pontual), `LinhaDoTempo`, `Anexos` (simulados), `Rastreabilidade` (tabela da 19) e `comuns.tsx` (selos, badges, avatar, modal, avisos, `TrilhaCodigos`).
+Componentes compartilhados: `Layout` (menu, "Visualizar como", rodapé), `ResumoDemanda` (janela de resumo e alerta do Painel), `MoverDemandaModal` (janela ao soltar um card no quadro), `FluxoModal` (etapas de um fluxo; com `edicao`, retira etapas só para a demanda em registro), `CadastroDemandaModal` (cadastro completo com tipo próprio, recorrente ou pontual), `LinhaDoTempo`, `Anexos` (simulados), `Rastreabilidade` (tabela da 19) e `comuns.tsx` (selos, badges, avatar, modal, avisos, `TrilhaCodigos`).
 
 ## 8. Persistência
 
@@ -325,6 +326,7 @@ A classe `Roteiro` cria cada demanda e executa as ações do próprio motor com 
 - exportar e importar: ida e volta igual, e arquivos inválidos recusados;
 - painel por perfil: quem está envolvido em cada demanda;
 - alertas: quem pode enviar, para quem vai, intervalo mínimo, leitura;
+- quadro: avançar, voltar e bloqueio ao arrastar;
 - tipos personalizados: quem salva modelo, nome repetido, fluxo inválido, tipo pontual na auditoria, modelos no backup;
 - dados de demonstração cobrem os estados esperados.
 

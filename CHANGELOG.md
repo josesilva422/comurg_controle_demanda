@@ -13,6 +13,8 @@ Todas as mudanças relevantes da Esteira PDSS (MVP). Formato baseado em [Keep a 
 
 - **Retirar etapas para esta demanda** pela janela "Ver fluxo": o ajuste vale só para a demanda em registro, o tipo não muda e o card mostra o que foi retirado (decisão 51).
 
+- **Arrastar no quadro**: soltar o card em outra fase abre uma janela com a etapa atual para completar e enviar, aprovar ou devolver; a demanda segue o fluxo normal (decisão 52).
+
 ### Alterado
 - Exemplos dos campos da Nova demanda e do cancelamento passam a ser de demandas de tecnologia (melhoria no site, alteração de tela, inclusão de função, correção de erro).
 
